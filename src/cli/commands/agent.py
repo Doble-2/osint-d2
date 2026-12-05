@@ -207,7 +207,7 @@ async def agent_async(
                         confirmed = data.get("confirmed", "?")
                         total = data.get("total_scanned", "?")
                         console.print(
-                            f"     → [green]{confirmed}[/green] confirmed / {total} scanned"
+                            f"     → [green]{confirmed}[/green] found / {total} scanned"
                         )
                     except Exception:
                         pass
@@ -236,30 +236,7 @@ async def agent_async(
     console.print()
     person = result.person
 
-    # ── Trust anchor filtering ──
-    if trust_anchors:
-        from core.services.trust_anchor import (
-            TrustAnchor, build_reference_from_profiles, filter_profiles_by_trust,
-        )
-        anchors = [TrustAnchor.parse(a) for a in trust_anchors]
-        ref = build_reference_from_profiles(person.profiles, anchors)
-        if not ref.is_empty():
-            before_count = sum(1 for p in person.profiles if p.exists)
-            filter_profiles_by_trust(person.profiles, ref, remove=True)
-            after_count = sum(
-                1 for p in person.profiles
-                if p.exists and not (
-                    isinstance(p.metadata, dict) and p.metadata.get("trust_discarded")
-                )
-            )
-            discarded = before_count - after_count
-            if discarded:
-                console.print(
-                    f"  [yellow]🛡️ Trust anchors discarded {discarded} "
-                    f"false positive(s)[/yellow]\n"
-                )
-
-    if result.finished_naturally:
+    if result.finished_naturally and person.analysis:
         console.print(
             f"  [bold green]✓[/bold green] Agent concluded in "
             f"[bold]{result.total_steps}[/bold] steps.\n"
@@ -295,24 +272,26 @@ async def agent_async(
                 unique_confirmed.append(p)
 
         tbl = RichTable(
-            title="Confirmed Profiles",
+            title="Profiles Found",
             title_style="bold bright_cyan",
             border_style="dim",
             show_lines=False,
         )
         tbl.add_column("Network", style="bold")
         tbl.add_column("Username")
+        tbl.add_column("Attribution")
         tbl.add_column("URL", style="dim")
         for p in unique_confirmed:
             tbl.add_row(
                 p.network_name,
                 p.username,
+                {"anchored": "Declared account", "corroborated": "Corroborated"}.get(p.metadata.get("identity_status"), "Unconfirmed"),
                 str(p.url)[:72] + ("…" if len(str(p.url)) > 72 else ""),
             )
         console.print()
         console.print(tbl)
         console.print(
-            f"\n  [dim]{len(unique_confirmed)} confirmed / "
+            f"\n  [dim]{len(unique_confirmed)} found / "
             f"{len(person.profiles)} total scanned "
             f"(full table in PDF)[/dim]\n"
         )
@@ -327,3 +306,5 @@ async def agent_async(
         export_html=export_html,
         language=language,
     )
+    if person.analysis is None:
+        raise typer.Exit(1)

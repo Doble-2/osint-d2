@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock, patch
 from contextlib import asynccontextmanager
+from http_fakes import stream_of
 
 import pytest
 import httpx
@@ -36,6 +37,7 @@ async def _mock_client(response: MagicMock):
     client = AsyncMock()
     client.get = AsyncMock(return_value=response)
     client.post = AsyncMock(return_value=response)
+    client.stream = stream_of(response)
     yield client
 
 
@@ -45,10 +47,20 @@ async def _mock_client(response: MagicMock):
 
 class TestXScanner:
     @pytest.mark.asyncio
+    async def test_200_without_profile_evidence_is_unverified(self):
+        from adapters.osint_sources.x import XScanner
+
+        resp = _mock_response(status_code=200, text="<title>X</title>", url="https://x.com/testuser")
+        with patch("adapters.osint_sources.x.build_async_client", return_value=_mock_client(resp)):
+            profile = await XScanner().scan("testuser")
+        assert not profile.exists
+        assert profile.metadata["scan_status"] == "unverified"
+
+    @pytest.mark.asyncio
     async def test_exists_on_200(self):
         from adapters.osint_sources.x import XScanner
 
-        resp = _mock_response(status_code=200, url="https://x.com/testuser")
+        resp = _mock_response(status_code=200, url="https://x.com/testuser", text="<title>@testuser on X</title>")
         with patch("adapters.osint_sources.x.build_async_client", return_value=_mock_client(resp)):
             scanner = XScanner()
             profile = await scanner.scan("testuser")

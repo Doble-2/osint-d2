@@ -8,7 +8,7 @@ import sys
 import typer
 from rich.console import Console
 
-from adapters.browser import can_install_chromium, chromium_installed, install_chromium
+from adapters.browser import can_install_chromium, chromium_install_hint, chromium_installed, install_chromium
 from adapters.report_store import purge_expired
 from core.config import AppSettings
 from cli.ui_components import print_banner
@@ -20,10 +20,10 @@ from cli.shared import (
 
 def _offer_chromium(console: Console) -> None:
     """Dashboard PDFs need Chromium; ask here because the server can't ask later."""
-    if chromium_installed() or not can_install_chromium():
+    if chromium_installed():
         return
-    if not (sys.stdin.isatty() and sys.stdout.isatty()):
-        console.print("[yellow]Chromium is missing, so dashboard PDFs are off.[/yellow] Run: osint-d2 doctor install-browser")
+    if not can_install_chromium() or not (sys.stdin.isatty() and sys.stdout.isatty()):
+        console.print(f"[yellow]Chromium is missing, so dashboard PDFs are off.[/yellow] {chromium_install_hint()}")
         return
     if typer.confirm("Dashboard PDFs need Chromium, a large download. Install it now?", default=True):
         if not install_chromium():

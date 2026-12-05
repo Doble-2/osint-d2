@@ -111,6 +111,14 @@ class TestPipeline:
 
 
 class TestSettings:
+    def test_provider_change_with_no_new_key_clears_old_saved_key(self, tmp_path, monkeypatch):
+        path = tmp_path / ".env"
+        monkeypatch.setattr("core.config.get_user_env_file", lambda: path)
+        write_user_env_vars({"OSINT_D2_AI_PROVIDER": "deepseek", "OSINT_D2_AI_API_KEY": "fixture", "OTHER": "preserve"})
+        write_user_env_vars({"OSINT_D2_AI_PROVIDER": "openai"})
+        assert "OSINT_D2_AI_API_KEY" not in path.read_text()
+        assert "OTHER=preserve" in path.read_text()
+
     def test_project_env_wins_over_user_env(self):
         # pydantic-settings gives priority to the last file.
         assert ENV_FILES[-1] == ".env"
@@ -129,7 +137,11 @@ class TestRateLimiter:
         limiter = DomainRateLimiter(delay_ms=300, jitter_ms=0)
         async with limiter.throttle("https://slow.example/1"):
             pass
-        waiting = asyncio.create_task(limiter._wait_for_slot("slow.example"))
+        async def wait_for_slow():
+            async with limiter.throttle("https://slow.example/2"):
+                pass
+
+        waiting = asyncio.create_task(wait_for_slow())
         await asyncio.sleep(0)
         start = time.monotonic()
         async with limiter.throttle("https://other.example/"):
@@ -139,7 +151,7 @@ class TestRateLimiter:
 
 class TestAgentText:
     @pytest.mark.asyncio
-    async def test_text_answer_gets_a_new_instruction_and_forced_report_is_not_natural(self):
+    async def test_text_answer_gets_a_new_instruction(self):
         from types import SimpleNamespace as NS
         seen = []
 
@@ -152,9 +164,8 @@ class TestAgentText:
         llm.chat.completions.create = AsyncMock(side_effect=reply)
         with patch("core.services.agent_engine.AsyncOpenAI", return_value=llm):
             engine = AgentEngine(settings=AppSettings(_env_file=None, ai_api_key="k"))
-            engine._collected_profiles.append(SocialProfile(url="https://e.com", username="u", network_name="n"))
             result = await engine.run("x", max_steps=2, target="x")
 
-        assert seen == ["user", "user", "user"]
-        assert result.person.analysis is not None
+        assert seen == ["user", "user"]
+        assert result.person.analysis is None
         assert result.finished_naturally is False

@@ -96,6 +96,7 @@ If the investigation already ended, `status` holds its final state. An unknown I
 | `file_type` | Content | Content type |
 |-------------|---------|--------------|
 | `pdf` | PDF dossier | `application/pdf` |
+| `html` | HTML dossier | `text/html` |
 | `canvas` | Obsidian Canvas graph | `application/json` |
 
 | Status | Meaning |
@@ -106,7 +107,7 @@ If the investigation already ended, `status` holds its final state. An unknown I
 Each file is ready once the WebSocket sends its `artifact` event. Only files from that investigation are served.
 
 !!! note "Sessions live in memory"
-    Sessions are lost when the server restarts, and the oldest finished ones are dropped after 100. The files remain in `reports/`, but these endpoints can no longer serve them.
+    Sessions are lost when the server restarts, and the oldest finished ones are dropped after 100. The files remain in `reports/osint-d2/`, but these endpoints can no longer serve them.
 
 ---
 

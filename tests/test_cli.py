@@ -209,7 +209,8 @@ class TestAgentOutput:
 
         with patch("core.services.agent_engine.AgentEngine.run", new=fake_run):
             result = runner.invoke(app, ["agent", "x"])
-        assert result.exit_code == 0, result.stderr
+        assert result.exit_code == 1, result.stderr
+        assert "finished without a report" in result.output
 
 
 class TestDoctor:

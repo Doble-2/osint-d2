@@ -15,6 +15,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable, Sequence
 
+import httpx
+
+from adapters.http_client import http_scan_failure, scan_exception_status
 from adapters.email_sources import (
     GravatarProfileScanner,
     GravatarScanner,
@@ -170,7 +173,7 @@ def sanitize_target_for_filename(value: str) -> str:
             out.append("_")
         else:
             out.append("-")
-    cleaned = "".join(out)[:80].strip("-_.")
+    cleaned = "".join(out)[:80].encode("utf-8")[:180].decode("utf-8", "ignore").strip("-_.")
     return cleaned or "target"
 
 
@@ -256,6 +259,9 @@ async def hunt(
             else:
                 collected = [result]
             for profile in collected:
+                code = profile.metadata.get("status_code")
+                status = http_scan_failure(code) if isinstance(code, int) else None
+                profile.metadata.setdefault("scan_status", status or ("found" if profile.exists else "unverified"))
                 if derived_from and isinstance(profile.metadata, dict):
                     profile.metadata = {**profile.metadata, "derived_from": derived_from}
             return collected
@@ -264,7 +270,11 @@ async def hunt(
             fallback_url = f"https://{network}.com/{value}"
             if network == "x":
                 fallback_url = f"https://x.com/{value}"
-            metadata: dict[str, object] = {"error": str(exc), "scanner": name}
+            code = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
+            status = http_scan_failure(code) if code is not None else scan_exception_status(exc)
+            metadata: dict[str, object] = {"error": str(exc), "scanner": name, "scan_status": status or "error"}
+            if code is not None:
+                metadata["status_code"] = code
             value = value[:128]  # SocialProfile's limit; the failure must not abort the scan.
             if derived_from:
                 metadata["derived_from"] = derived_from
@@ -477,7 +487,7 @@ async def hunt(
 
     # Count errors from safe_scan fallback profiles
     for p in profiles:
-        if isinstance(p.metadata, dict) and p.metadata.get("error"):
+        if p.metadata.get("error") or p.metadata.get("scan_status") in {"blocked", "limited", "error"}:
             total_scan_errors += 1
 
     if total_scan_errors:

@@ -151,7 +151,7 @@ Not sent if the graph could not be built. `confidence` is `null` when there is n
 
 ### `artifact`
 
-The named file can now be [downloaded](endpoints.md#get-apidownloadinvestigation_idfile_type-download-a-file). Values: `canvas`, `pdf`.
+The named file can now be [downloaded](endpoints.md#get-apidownloadinvestigation_idfile_type-download-a-file). Values: `canvas`, `html`, `pdf`.
 
 ```json
 { "type": "artifact", "data": "pdf" }

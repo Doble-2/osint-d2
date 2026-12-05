@@ -54,6 +54,7 @@ class GitHubScanner(OSINTScanner):
         # Construimos el metadata y aseguramos que los campos extra estén presentes
         metadata: dict[str, Any] = {
             "source": "github_api",
+            "scan_status": "found" if exists else "absent",
         }
         if api:
             metadata.update(api)

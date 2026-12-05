@@ -53,7 +53,7 @@ EXPOSE 8000
 
 # ── Health check (no curl dependency needed) ──
 HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/')" || exit 1
+    CMD python -c "import urllib.request; from tempfile import TemporaryFile; TemporaryFile(dir='/app/reports').close(); urllib.request.urlopen('http://localhost:8000/')" || exit 1
 
 # ── Default: launch the web dashboard ──
 CMD ["osint-d2", "serve", "--host", "0.0.0.0", "--port", "8000"]

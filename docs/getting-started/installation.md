@@ -15,6 +15,8 @@ These are optional. Scans work without them:
 
 === "pipx (recommended)"
 
+    Install pipx and Git first. If `osint-d2` is not found after installation, run `pipx ensurepath` and reopen your terminal.
+
     ```bash
     pipx install git+https://github.com/Doble-2/osint-d2.git
     osint-d2 scan johndoe
@@ -62,19 +64,10 @@ These are optional. Scans work without them:
     poetry run pyinstaller -y packaging/pyinstaller/osint-d2.spec
     ```
 
-    The binary is output to `dist/osint-d2/`. Then install what it needs:
-
-    ```bash
-    # Required for dashboard PDFs and graph images:
-    playwright install chromium
-
-    # Required for PDF generation (system packages):
-    # Ubuntu: sudo apt-get install libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
-    # macOS:  brew install pango
-    ```
+    The binary is output to `dist/osint-d2/`. Run `./osint-d2 --help` from that folder on macOS or Linux, or `.\osint-d2.exe --help` in PowerShell on Windows.
 
     !!! warning "Native dependencies"
-        The standalone binary bundles Python code but **not** native system libraries. CLI PDFs require Pango on the host, and dashboard PDFs and graph images require Chromium.
+        The standalone binary bundles Python code. Install [Pango](#system-dependencies) for CLI PDFs or use the HTML fallback. For a dashboard that can install Chromium for PDFs and graph images, use pipx or Docker.
 
 ---
 

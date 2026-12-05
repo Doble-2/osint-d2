@@ -232,8 +232,8 @@ class RadialGraphRenderer:
             )
             label = strings["conclusions"] if is_conclusions else strings["vector"].format(n=c + 1)
             parts.append(
-                f'  <text x="{x:.0f}" y="{cls.MARGIN_Y - 20:.0f}" fill="#5a7d6e" font-size="10" '
-                f'text-anchor="middle" letter-spacing="{spacing(2.5)}">{cls._esc(label)}</text>'
+                f'  <text x="{x:.0f}" y="{cls.MARGIN_Y - 20:.0f}" fill="#91afa3" font-size="12" '
+                f'text-anchor="middle" letter-spacing="{spacing(1)}">{cls._esc(label)}</text>'
             )
 
         # ── bezier edges with arrow markers ──────────────────────────────
@@ -386,9 +386,6 @@ class RadialGraphRenderer:
             f'svg{{display:block;width:{vw}px;height:{vh}px;}}</style></head>'
             f'<body>{svg}</body></html>'
         )
-        html_path = out.with_suffix(".wrap.html")
-        html_path.write_text(page, encoding="utf-8")
-
         async def _shot() -> None:
             from playwright.async_api import async_playwright
             async with async_playwright() as p:
@@ -396,9 +393,9 @@ class RadialGraphRenderer:
                 pg = await b.new_page(
                     viewport={"width": vw, "height": vh},
                     device_scale_factor=scale,
+                    java_script_enabled=False,
                 )
-                await pg.goto(f"file://{html_path.resolve()}", wait_until="load")
-                await pg.wait_for_timeout(400)
+                await pg.set_content(page, wait_until="load")
                 await pg.screenshot(path=str(out), full_page=False)
                 await b.close()
 
@@ -413,8 +410,4 @@ class RadialGraphRenderer:
         else:
             asyncio.run(_shot())
 
-        try:
-            html_path.unlink()
-        except Exception:
-            pass
         return str(out)

@@ -21,8 +21,9 @@ from core.domain.language import Language
 from core.domain.models import AnalysisReport, PersonEntity, SocialProfile
 from adapters.vector_store import VectorStore
 from core.services.agent_prompts import PROMPTS, build_system_prompt
-from core.services.agent_tools import AGENT_TOOLS, execute_tool
-from core.services.report_scope import strip_sensitive_sections
+from core.services.agent_tools import AGENT_TOOLS, execute_tool, tool_argument_error
+from core.services.report_scope import restricted_summary
+from core.services.trust_anchor import TrustAnchor, build_reference_from_profiles, filter_profiles_by_trust
 
 logger = logging.getLogger(__name__)
 
@@ -83,6 +84,25 @@ def _parse_confidence(value: Any) -> float:
     return min(1.0, max(0.0, confidence))
 
 
+def _validated_report(arguments: Any, *, sensitive: bool, observed: set[str]) -> dict[str, Any] | None:
+    if tool_argument_error("generate_report", arguments):
+        return None
+    summary = arguments["summary"][:_MAX_SUMMARY_CHARS].strip()
+    if not sensitive:
+        summary = restricted_summary(summary)
+    if not summary:
+        return None
+    citations = list(dict.fromkeys(arguments.get("evidence_urls", [])))
+    if any(url not in observed for url in citations):
+        return None
+    return {
+        "summary": summary,
+        "highlights": [item[:500] for item in arguments["highlights"][:10]] if sensitive else [],
+        "confidence": arguments["confidence"],
+        "evidence_urls": citations[:30],
+    }
+
+
 # ---------------------------------------------------------------------------
 # Agent Engine
 # ---------------------------------------------------------------------------
@@ -102,6 +122,7 @@ class AgentEngine:
         self._on_step = on_step
         self._collected_profiles: list[SocialProfile] = []
         self._profile_index: dict[tuple[str, str], int] = {}
+        self._evidence_urls: set[str] = set()
         self._vector_store = VectorStore()
         # Identificador real del objetivo, fijado por el llamador (web/CLI).
         self._explicit_target: str | None = None
@@ -123,8 +144,12 @@ class AgentEngine:
             The identifier being investigated. When provided it becomes the
             PersonEntity target verbatim, instead of guessing from the objective.
         """
-        if target:
-            self._explicit_target = target
+        self._explicit_target = target
+        self._collected_profiles.clear()
+        self._profile_index.clear()
+        self._evidence_urls.clear()
+        self._vector_store = VectorStore()
+        anchors = [TrustAnchor.parse(anchor) for anchor in trust_anchors or []]
 
         # Determine effective API key and base URL (Ollama doesn't require real key)
         is_ollama = self._settings.ai_provider.lower() == "ollama"
@@ -150,6 +175,7 @@ class AgentEngine:
             language=language, max_steps=max_steps, sensitive_inferences=sensitive_inferences,
         )
         prompts = PROMPTS[language]
+        system_prompt += "\n\n" + prompts.synthesis
 
         # Filter tools: remove breach_check if not enabled.
         tools = [t for t in AGENT_TOOLS if self._enable_breach_check or t["function"]["name"] != "breach_check"]
@@ -178,6 +204,7 @@ class AgentEngine:
         steps: list[AgentStep] = []
         report_data: dict[str, Any] | None = None
         tool_budget = _MAX_TOOL_CONTEXT_CHARS
+        tools_remaining = max_steps
 
         for step_num in range(1, max_steps + 1):
             step = AgentStep(step_number=step_num)
@@ -198,6 +225,12 @@ class AgentEngine:
                     self._on_step(step)
                 break
 
+            if not response.choices:
+                step.reasoning = "LLM error: no choices returned"
+                steps.append(step)
+                if self._on_step:
+                    self._on_step(step)
+                break
             choice = response.choices[0]
             assistant_message = choice.message
 
@@ -215,12 +248,14 @@ class AgentEngine:
                     except json.JSONDecodeError:
                         parsed_args = None
                     # Models can send valid JSON that isn't an object.
-                    tc_step.tool_args = parsed_args if isinstance(parsed_args, dict) else {"raw": tool_call.function.arguments}
+                    tc_step.tool_args = parsed_args if isinstance(parsed_args, dict) else {}
 
                     # Check if agent is done.
                     if tool_call.function.name == "generate_report":
-                        report_data = tc_step.tool_args
-                        tc_step.tool_result = '{"status": "report_generated"}'
+                        report_data = _validated_report(parsed_args, sensitive=sensitive_inferences, observed=self._evidence_urls)
+                        tc_step.tool_args = report_data or {}
+                        tc_step.tool_result = ('{"status": "report_generated"}' if report_data is not None
+                                               else '{"error": "Invalid report; return a populated report in the requested format."}')
                         steps.append(tc_step)
                         if self._on_step:
                             self._on_step(tc_step)
@@ -230,28 +265,36 @@ class AgentEngine:
                             "tool_call_id": tool_call.id,
                             "content": tc_step.tool_result,
                         })
-                        break
+                        if report_data is not None:
+                            break
+                        continue
 
                     # Execute the tool.
                     try:
-                        result_str = await execute_tool(
-                            tool_call.function.name,
-                            tc_step.tool_args,
-                            settings=self._settings,
-                            enable_breach_check=self._enable_breach_check,
-                            vector_store=self._vector_store,
-                        )
+                        error = tool_argument_error(tc_step.tool_name, parsed_args)
+                        if tools_remaining <= 0 or tool_budget <= 0:
+                            result_str = '{"error": "Evidence budget used up: call generate_report now."}'
+                        elif error:
+                            result_str = json.dumps({"error": error})
+                        else:
+                            tools_remaining -= 1
+                            result_str = await execute_tool(
+                                tc_step.tool_name,
+                                tc_step.tool_args,
+                                settings=self._settings,
+                                enable_breach_check=self._enable_breach_check,
+                                vector_store=self._vector_store,
+                            )
+                            if len(result_str) <= min(_MAX_TOOL_RESULT_CHARS, tool_budget):
+                                result_str = self._record_evidence(tc_step.tool_name, result_str, anchors)
                     except Exception as exc:
                         logger.warning("Tool %s failed: %s", tool_call.function.name, exc)
                         result_str = json.dumps({"error": str(exc)})
 
-                    tc_step.tool_result = result_str
+                    tc_step.tool_result = result_str[:_MAX_TOOL_RESULT_CHARS]
                     steps.append(tc_step)
                     if self._on_step:
                         self._on_step(tc_step)
-
-                    # Collect profiles from results.
-                    self._collect_profiles_from_result(result_str)
 
                     # Add tool result to conversation.
                     messages.append({
@@ -267,7 +310,7 @@ class AgentEngine:
             else:
                 # LLM responded with text (reasoning or final answer without tools).
                 content = assistant_message.content or ""
-                step.reasoning = content
+                step.reasoning = content if sensitive_inferences else None
                 steps.append(step)
                 if self._on_step:
                     self._on_step(step)
@@ -304,14 +347,18 @@ class AgentEngine:
                 if choice.message.tool_calls:
                     tc = choice.message.tool_calls[0]
                     try:
-                        report_data = json.loads(tc.function.arguments)
+                        if tc.function.name == "generate_report":
+                            report_data = _validated_report(
+                                json.loads(tc.function.arguments), sensitive=sensitive_inferences, observed=self._evidence_urls,
+                            )
                     except json.JSONDecodeError:
                         pass
                     force_step = AgentStep(
-                        step_number=len(steps) + 1,
+                        step_number=max_steps + 1,
                         tool_name="generate_report",
                         tool_args=report_data or {},
-                        tool_result='{"status": "report_generated"}',
+                        tool_result=('{"status": "report_generated"}' if report_data is not None
+                                     else '{"error": "Invalid report"}'),
                     )
                     steps.append(force_step)
                     if self._on_step:
@@ -319,11 +366,11 @@ class AgentEngine:
                 elif choice.message.content:
                     # Some providers don't honor tool_choice; try to
                     # extract a report from the text response.
-                    report_data = {
+                    report_data = _validated_report({
                         "summary": choice.message.content,
                         "highlights": [],
                         "confidence": 0.5,
-                    }
+                    }, sensitive=sensitive_inferences, observed=self._evidence_urls)
             except Exception as exc:
                 logger.warning("Forced report generation failed: %s", exc)
 
@@ -339,26 +386,13 @@ class AgentEngine:
             profiles=self._collected_profiles,
         )
 
-        if report_data and isinstance(report_data, dict):
-            # In place: the step history and analysis.raw hold this same dict.
-            if not sensitive_inferences and isinstance(report_data.get("summary"), str):
-                report_data["summary"] = strip_sensitive_sections(report_data["summary"])
-
-            # Parse highlights: handle both list and JSON-encoded string.
-            raw_highlights = report_data.get("highlights", [])
-            if isinstance(raw_highlights, str):
-                try:
-                    raw_highlights = json.loads(raw_highlights)
-                except (json.JSONDecodeError, TypeError):
-                    raw_highlights = [raw_highlights] if raw_highlights else []
-
+        if report_data is not None:
             person.analysis = AnalysisReport(
-                # Models can exceed the report's size limit; keep what fits.
-                summary=str(report_data.get("summary") or "Agent completed investigation.")[:_MAX_SUMMARY_CHARS],
-                highlights=[str(h) for h in raw_highlights] if isinstance(raw_highlights, list) else [],
-                confidence=_parse_confidence(report_data.get("confidence")),
+                summary=report_data["summary"],
+                highlights=report_data["highlights"],
+                confidence=report_data["confidence"],
                 model=self._settings.ai_model,
-                raw={"agent_steps": len(steps), "report_data": report_data},
+                raw={"agent_steps": len(steps), "evidence_urls": report_data["evidence_urls"]},
             )
 
         return AgentResult(
@@ -368,6 +402,38 @@ class AgentEngine:
             finished_naturally=finished_naturally,
         )
 
+    def _record_evidence(self, tool: str, result: str, anchors: list[TrustAnchor]) -> str:
+        try:
+            data = json.loads(result)
+        except (ValueError, TypeError):
+            return result
+        if not isinstance(data, dict):
+            return result
+        if tool == "fetch_url" and not data.get("error") and isinstance(data.get("url"), str):
+            url = data["url"]
+            self._evidence_urls.add(url)
+            text = " ".join(str(data.get(key) or "")[:500] for key in ("title", "meta_description"))
+            if all(chunk.doc_id != url for chunk in self._vector_store.chunks):
+                self._vector_store.add_document(doc_id=url, source="web", text=text, metadata={"url": url})
+        if tool not in {"scan_username", "scan_email", "breach_check"}:
+            return result
+        self._collect_profiles_from_result(result)
+        reference = build_reference_from_profiles(self._collected_profiles, anchors)
+        filter_profiles_by_trust(self._collected_profiles, reference)
+        for row in data.get("profiles") or data.get("results") or []:
+            if not isinstance(row, dict):
+                continue
+            key = (str(row.get("network", "")).casefold(), str(row.get("username", "")).casefold())
+            idx = self._profile_index.get(key)
+            if idx is not None:
+                metadata = self._collected_profiles[idx].metadata
+                row["identity_status"] = metadata.get("identity_status", "unconfirmed")
+                if row.get("exists") and isinstance(row.get("url"), str):
+                    self._evidence_urls.add(row["url"])
+                if metadata.get("trust_reasons"):
+                    row["trust_reasons"] = metadata["trust_reasons"]
+        return json.dumps(data, ensure_ascii=False)
+
     def _collect_profiles_from_result(self, result_json: str) -> None:
         """Extract SocialProfile-like entries from tool results."""
         try:
@@ -375,6 +441,8 @@ class AgentEngine:
         except json.JSONDecodeError:
             return
 
+        if not isinstance(data, dict):
+            return
         profiles_raw = data.get("profiles") or data.get("results") or []
         for p in profiles_raw:
             if not isinstance(p, dict):
@@ -390,7 +458,7 @@ class AgentEngine:
                     image_url=p.get("avatar"),
                 )
                 # Pivots rescan the same accounts: keep one entry per account.
-                key = (prof.network_name.lower(), prof.username.lower())
+                key = (prof.network_name.casefold(), prof.username.casefold())
                 known = self._profile_index.get(key)
                 if known is not None:
                     if prof.exists and not self._collected_profiles[known].exists:

@@ -41,8 +41,9 @@ class TestAgentPrompts:
         prompt = build_system_prompt(language=language, max_steps=7, sensitive_inferences=True)
         assert "{max_steps}" not in prompt
         assert "7" in prompt
-        for token in ("generate_report", "BM25", "stylometric_score", "hamming_distance", "similarity_percentage", "OCEAN", "OpSec", "0.70"):
+        for token in ("generate_report", "BM25", "stylometric_score", "hamming_distance", "similarity_percentage", "OCEAN", "OpSec"):
             assert token in prompt, token
+        assert "0.70" not in prompt
 
     def test_objective_interpolates_everything(self, language):
         text = build_objective(

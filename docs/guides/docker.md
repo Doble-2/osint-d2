@@ -94,7 +94,7 @@ OSINT_D2_CORS_ORIGINS=http://192.168.1.100:8000,http://my-server.local:8000
 
 ---
 
-## Ollama (Fully Offline)
+## Ollama (Local AI)
 
 Run LLM inference locally, so scan results don't go to an AI provider. Scans still contact the sites being checked.
 
@@ -144,9 +144,9 @@ volumes:
     The container runs as user `osint` (UID 1000). Ensure the mounted directory is writable by UID 1000:
 
     ```bash
-    mkdir -p ./reports && chmod 777 ./reports
-    # or, for tighter permissions:
-    chown 1000:1000 ./reports
+    mkdir -p ./reports
+    sudo chown 1000:1000 ./reports
+    sudo chmod 750 ./reports
     ```
 
 ---

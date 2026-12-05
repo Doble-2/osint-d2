@@ -22,15 +22,15 @@ docker compose up -d        # http://localhost:8000
 
 ## Run an investigation
 
-1. Enter the **subject name**. It is required, and it is treated as a person's name, never scanned as a username.
-2. Add what you already know: **usernames**, **emails**, and **phone numbers**, separated by commas.
+1. Choose **AI Agent** or **Phone lookup**. The agent asks for at least one identifier or verified account. Phone lookup asks for a phone number.
+2. Add what you already know: **usernames**, **emails**, and **phone numbers**, separated by commas. The case label is optional.
 3. Optionally add **verified accounts** (trust anchors) such as `github:johndoe` or `email:john@example.com`. They give the agent a verified starting point. Without them, attributions are marked as unconfirmed.
-4. Open **Options** to change the mode, AI provider, report language, step limit, or breach check.
-5. Click **Start Investigation**, or press ++enter++ in any field.
+4. Choose the AI provider and report language for agent mode. Open **Options** for the step limit and breach check.
+5. Click **Start Investigation**, or press ++enter++ in the investigation form.
 
 The top bar shows the status. Above the results, a bar shows the subject, the current step (such as `Step 2 / 6`), and the progress. The **Console** tab opens while the agent works, and **Cancel** stops the run immediately. When the run finishes, the **Report** tab opens, or the **Graph** tab if there is no report.
 
-You can reload the page or change the language at any time: the form stays filled in, and a run in progress reconnects. The status **Completed with errors** means a tool failed or a file could not be created, so check the console.
+You can reload the page or change the language at any time: the form stays filled in, and a run in progress reconnects. If the connection drops, use **Reconnect** to resume updates or **Cancel** to stop the run. The status **Completed with errors** means a tool failed or a file could not be created, so check the console.
 
 On small screens the form collapses when a run starts. Use the arrow next to **New investigation** to reopen it.
 
@@ -86,10 +86,11 @@ The confidence score is colored by level, but it's the model's own estimate, not
 
 | Button | File |
 |--------|------|
-| **PDF** | Dossier with the graph page |
+| **HTML** | Dossier that opens in a browser |
+| **PDF** | Dossier with the graph page when available |
 | **Canvas** | Graph for [Obsidian Canvas](https://obsidian.md/canvas) |
 
-The buttons are above the results, next to the subject's name. A button appears only once its file exists. Copies, plus the HTML, SVG, and PNG versions, are saved to `reports/`.
+The buttons are above the results, next to the subject's name. A button appears only once its file exists. The reports, SVG, and PNG versions are saved in a case folder under `reports/osint-d2/`. If the PDF is unavailable, the HTML can still be downloaded.
 
 ---
 

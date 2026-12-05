@@ -10,7 +10,7 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from adapters.browser import can_install_chromium, chromium_path, install_chromium
+from adapters.browser import can_install_chromium, chromium_install_hint, chromium_path, install_chromium
 from adapters.http_client import build_async_client
 from adapters.report_exporter import export_person_pdf
 from core.config import AI_PROVIDER_PRESETS, AppSettings, write_user_env_vars
@@ -20,7 +20,6 @@ from core.domain.models import PersonEntity
 app = typer.Typer(no_args_is_help=True, help="Environment diagnostics and configuration checks.")
 
 _console = Console()
-_CHROMIUM_FIX = "run `osint-d2 doctor install-browser`."
 
 
 async def _check_http(url: str) -> tuple[bool, str]:
@@ -68,16 +67,16 @@ def run() -> None:
     table.add_column("Details", style="dim")
 
     # Config
-    table.add_row("AI provider", "OK", settings.ai_provider)
+    table.add_row("AI provider", "CONFIGURED", settings.ai_provider)
     if settings.ai_api_key:
-        table.add_row("AI key", "OK", "Configured")
+        table.add_row("AI key", "CONFIGURED", "Saved; credentials were not tested")
     elif settings.ai_provider.lower() == "ollama":
         table.add_row("AI key", "OK", "Not needed for Ollama")
     else:
         table.add_row("AI key", "[yellow]MISSING[/yellow]", "`agent` fails; AI analysis uses a local heuristic.")
         fixes.append("AI key: run `osint-d2 doctor setup-ai` or set OSINT_D2_AI_API_KEY.")
-    table.add_row("AI base_url", "OK", settings.ai_base_url)
-    table.add_row("AI model", "OK", settings.ai_model)
+    table.add_row("AI base_url", "CONFIGURED", settings.ai_base_url)
+    table.add_row("AI model", "CONFIGURED", settings.ai_model)
 
     if settings.hibp_api_key:
         table.add_row("HIBP key", "OK", "Configured")
@@ -86,7 +85,7 @@ def run() -> None:
 
     # Connectivity (best-effort)
     ok_http, detail_http = asyncio.run(_check_http("https://github.com"))
-    table.add_row("HTTP connectivity", "OK" if ok_http else "[red]FAIL[/red]", detail_http)
+    table.add_row("HTTP (github.com)", "OK" if ok_http else "[red]FAIL[/red]", detail_http)
     if not ok_http:
         failed = True
         fixes.append("HTTP: check your network connection and proxy settings.")
@@ -102,9 +101,9 @@ def run() -> None:
 
     # Chromium
     ok_chromium, detail_chromium = _check_chromium()
-    table.add_row("Chromium (optional)", "OK" if ok_chromium else "[yellow]NOT INSTALLED[/yellow]", detail_chromium)
+    table.add_row("Chromium (optional)", "DETECTED" if ok_chromium else "[yellow]NOT INSTALLED[/yellow]", detail_chromium)
     if not ok_chromium:
-        fixes.append(f"Optional, for dashboard PDFs and graph images: {_CHROMIUM_FIX}")
+        fixes.append(f"Optional, for dashboard PDFs and graph images: {chromium_install_hint()}")
 
     # Proxy (ScrapingAnt)
     proxy_mode = settings.effective_proxy_mode
@@ -134,7 +133,7 @@ def install_browser() -> None:
     """Download Chromium, used for dashboard PDFs and graph images."""
 
     if not can_install_chromium():
-        _console.print("This build can't install Chromium itself. See the installation guide.")
+        _console.print(chromium_install_hint(), markup=False)
         raise typer.Exit(code=1)
     if not install_chromium():
         _console.print("[red]Chromium could not be installed.[/red] Check your connection and try again.")
@@ -161,7 +160,7 @@ def setup_ai() -> None:
 
     base_url = typer.prompt("AI base URL", default=preset.get("base_url", ""), show_default=True).strip()
     model = typer.prompt("AI model", default=preset.get("model", ""), show_default=True).strip()
-    api_key = typer.prompt("AI API key (leave blank to keep the saved one)", hide_input=True, default="", show_default=False).strip()
+    api_key = typer.prompt("AI API key (blank keeps it only for the same provider and URL)", hide_input=True, default="", show_default=False).strip()
 
     if not base_url or not model:
         raise typer.BadParameter("base_url and model are required")
@@ -171,9 +170,15 @@ def setup_ai() -> None:
         "OSINT_D2_AI_BASE_URL": base_url,
         "OSINT_D2_AI_MODEL": model,
     }
-    # A blank answer keeps the saved key instead of erasing it.
     if api_key:
         values["OSINT_D2_AI_API_KEY"] = api_key
     env_path = write_user_env_vars(values)
 
     _console.print(f"[green]Saved AI config to:[/green] {env_path}")
+    active = AppSettings()
+    if (active.ai_provider.lower(), active.ai_base_url, active.ai_model) != (provider, base_url, model) or (
+        api_key and (not active.ai_api_key or active.ai_api_key.get_secret_value() != api_key)
+    ):
+        _console.print("[yellow]The active configuration differs. Environment variables and the project .env take priority.[/yellow]")
+    elif provider != "ollama" and not active.ai_api_key:
+        _console.print("[yellow]This provider needs an API key before you can start an agent investigation.[/yellow]")

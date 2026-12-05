@@ -17,10 +17,10 @@ osint-d2 doctor setup-ai
 From highest to lowest priority:
 
 1. Environment variables
-2. User config: `~/.config/osint-d2/.env` on Linux, `~/Library/Application Support/osint-d2/.env` on macOS, `%APPDATA%\\osint-d2\\.env` on Windows
-3. `.env` in the current directory
+2. `.env` in the current directory
+3. User config: `~/.config/osint-d2/.env` on Linux, `~/Library/Application Support/osint-d2/.env` on macOS, `%APPDATA%\\osint-d2\\.env` on Windows
 
-So the user config overrides a project `.env`. `osint-d2 doctor setup-ai` and `--ai-save` write to the user config, so if a project setting seems to be ignored, check that file.
+`osint-d2 doctor setup-ai` and `--ai-save` write to the user config. A project `.env` or an environment variable can override a saved value. Changing the provider or its URL clears the saved key unless you enter a replacement.
 
 ## Environment Variables
 

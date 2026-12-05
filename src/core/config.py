@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import os
 import sys
+import tempfile
 from pathlib import Path
+from threading import Lock
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, DotEnvSettingsSource, SettingsConfigDict
@@ -30,6 +32,8 @@ AI_PROVIDER_PRESETS: dict[str, dict[str, str]] = {
     # Local (gratis, privado, requiere instalar Ollama):
     "ollama": {"base_url": "http://localhost:11434/v1", "model": "llama3"},
 }
+
+_CONFIG_WRITE_LOCK = Lock()
 
 
 def get_user_config_dir() -> Path:
@@ -76,21 +80,24 @@ def write_user_env_vars(values: dict[str, str]) -> Path:
     env_path = get_user_env_file()
     env_path.parent.mkdir(parents=True, exist_ok=True)
 
-    # Si no se puede leer, el error sube: reescribir borraría las demás claves.
-    existing: dict[str, str] = {}
-    if env_path.exists():
-        existing = _parse_env_lines(env_path.read_text(encoding="utf-8"))
+    with _CONFIG_WRITE_LOCK:
+        # Si no se puede leer, reescribir borraría las demás claves.
+        existing = _parse_env_lines(env_path.read_text(encoding="utf-8")) if env_path.exists() else {}
+        destination = ("OSINT_D2_AI_PROVIDER", "OSINT_D2_AI_BASE_URL")
+        if any(key in values and values[key] != existing.get(key) for key in destination):
+            existing.pop("OSINT_D2_AI_API_KEY", None)
+        existing.update(values)
 
-    existing.update({k: v for k, v in values.items() if v is not None})
-
-    lines = ["# OSINT-D2 user config (.env)"]
-    for key in sorted(existing.keys()):
-        lines.append(f"{key}={existing[key]}")
-    # Contiene API keys: solo legible por el propietario, también durante la escritura.
-    fd = os.open(env_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as env_file:
-        env_path.chmod(0o600)
-        env_file.write("\n".join(lines) + "\n")
+        lines = ["# OSINT-D2 user config (.env)", *(f"{key}={existing[key]}" for key in sorted(existing))]
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=env_path.parent, delete=False) as handle:
+                temporary = Path(handle.name)
+                handle.write("\n".join(lines) + "\n")
+            temporary.replace(env_path)
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
     return env_path
 
 
@@ -262,7 +269,7 @@ class AppSettings(BaseSettings):
     def key_belongs_to(self, provider: str) -> bool:
         """Indica si la API key configurada corresponde a *provider*."""
         preset = AI_PROVIDER_PRESETS.get(provider)
-        return provider == self.ai_provider.lower() or bool(preset and preset["base_url"] == self.ai_base_url)
+        return bool(preset and preset["base_url"].rstrip("/") == self.ai_base_url.rstrip("/"))
 
     @property
     def effective_proxy_mode(self) -> str | None:

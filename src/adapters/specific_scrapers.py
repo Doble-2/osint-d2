@@ -29,8 +29,7 @@ async def fetch_github_user(*, username: str, settings: AppSettings | None = Non
 
     if resp.status_code == 404:
         return None
-    if resp.status_code != 200:
-        return None
+    resp.raise_for_status()
 
     data = resp.json()
     # Campos útiles (si existen)
@@ -141,8 +140,7 @@ async def fetch_reddit_user_about(*, username: str, settings: AppSettings | None
 
     if resp.status_code == 404:
         return None
-    if resp.status_code != 200:
-        return None
+    resp.raise_for_status()
 
     data = resp.json()
     if not isinstance(data, dict):

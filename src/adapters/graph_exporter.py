@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from adapters.i18n import TEMPLATES_DIR
 from core.domain.graph_models import GraphEdge, GraphExportModel, GraphNode
 from core.domain.models import PersonEntity, SocialProfile
 
@@ -33,40 +34,24 @@ HIGH_SIGNAL_PLATFORMS = {
 LABEL_KEYS = ("followers", "public_repos", "karma", "subscribers", "reputation")
 
 
+def _standalone_graph(graph: GraphExportModel, title: str) -> str:
+    library = TEMPLATES_DIR / "vendor" / "vis-network.min.js"
+    return graph.to_interactive_html(title, vis_script=library.read_text(encoding="utf-8"))
+
+
 class GraphExporter:
     """Adapts OSINT investigation results into a readable analyst graph."""
-
-    @staticmethod
-    def _correlation_for(prof: SocialProfile) -> float:
-        """Heuristic correlation index for a confirmed profile (0.0-1.0).
-
-        Weighs verifiable cross-links (bio mentioning the target, shared handle
-        across platforms, declared metrics) — it is an analytic aid, not proof.
-        """
-        meta = prof.metadata or {}
-        score = 0.35  # base: el perfil existe
-        if prof.bio:
-            score += 0.15
-        for key in LABEL_KEYS:
-            if meta.get(key) not in (None, "", 0, [], "0"):
-                score += 0.10
-        if meta.get("twitter_username") or meta.get("blog") or meta.get("other_websites"):
-            score += 0.20  # enlaces cruzados verificables
-        if (prof.network_name or "").lower() in ("github", "gitlab", "linkedin"):
-            score += 0.10
-        return round(min(score, 0.98), 2)
 
     @classmethod
     def _platform_badge(cls, prof: SocialProfile) -> str:
         """Compact, evidence-dense label: platform, handle, correlation and bio."""
-        corr = cls._correlation_for(prof)
         platform = (prof.network_name or "").upper()
         handle = prof.username or "?"
         # Primera frase de la bio, recortada
         bio = (prof.bio or "").strip().replace("\n", " ")
         if len(bio) > 58:
             bio = bio[:55] + "..."
-        label = f"{platform} @{handle}\ncorrelacion {int(corr * 100)}%"
+        label = f"{platform} @{handle}"
         if bio:
             label += f"\n\"{bio}\""
         return label
@@ -126,8 +111,8 @@ class GraphExporter:
         kept, dropped = ranked[:max_platforms], ranked[max_platforms:]
 
         for prof in kept:
-            node_id = f"platform:{prof.network_name.lower()}"
-            corr = cls._correlation_for(prof)
+            node_id = f"platform:{prof.network_name.casefold()}:{prof.username.casefold()}"
+            attribution = prof.metadata.get("identity_status", "unconfirmed")
             evidence_parts = []
             if prof.bio:
                 evidence_parts.append(f"bio: {prof.bio[:120]}")
@@ -138,12 +123,11 @@ class GraphExporter:
                 cls._platform_badge(prof),
                 "Platform",
                 {"url": prof.url, "bio": (prof.bio or "")[:160]},
-                correlation=corr,
                 evidence=" | ".join(evidence_parts) or None,
             )
             add_edge(
-                target_id, node_id, "HAS_PROFILE",
-                f"correlacion {int(corr * 100)}%",
+                target_id, node_id, "PROFILE_FINDING",
+                {"anchored": "Declared account", "corroborated": "Corroborated"}.get(attribution, "Found · attribution unconfirmed"),
             )
 
         # ── 3. AGGREGATED NOISE (one counter node, not 50 boxes) ──────────
@@ -249,7 +233,7 @@ class GraphExporter:
         """Saves graph in standalone interactive HTML format."""
         path = Path(output_path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        html = graph.to_interactive_html(title=title)
+        html = _standalone_graph(graph, title)
         path.write_text(html, encoding="utf-8")
         return str(path)
 
@@ -273,7 +257,7 @@ class GraphExporter:
         path = Path(output_path)
         path.parent.mkdir(parents=True, exist_ok=True)
 
-        graph_html = graph.to_interactive_html(title=title)
+        graph_html = _standalone_graph(graph, title)
 
         async def _render() -> None:
             async with async_playwright() as p:

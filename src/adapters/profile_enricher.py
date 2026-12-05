@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import asyncio
 
-from adapters.http_client import build_async_client, extract_html_metadata, get_limited
+from adapters.http_client import build_async_client, extract_html_metadata, guarded_get, scan_exception_status
 from core.config import AppSettings
 from core.domain.models import SocialProfile
 
@@ -27,7 +27,7 @@ async def enrich_profiles_from_html(
 ) -> None:
     sem = asyncio.Semaphore(max(1, max_concurrency))
 
-    async with build_async_client(settings) as client:
+    async with build_async_client(settings, guard_destinations=True) as client:
 
         async def enrich_one(p: SocialProfile) -> None:
             if not p.exists:
@@ -43,8 +43,8 @@ async def enrich_profiles_from_html(
 
             async with sem:
                 try:
-                    resp = await get_limited(client, url)
-                    if resp.status_code < 200 or resp.status_code >= 400:
+                    resp = await guarded_get(client, url, timeout=settings.http_timeout_seconds)
+                    if not resp.is_success:
                         return
 
                     html = resp.text or ""
@@ -65,7 +65,7 @@ async def enrich_profiles_from_html(
                         og = meta.get("og_image")
                         if isinstance(og, str) and og.strip():
                             p.image_url = og.strip()
-                except Exception:
-                    return
+                except Exception as exc:
+                    p.metadata = {**p.metadata, "enrichment_status": scan_exception_status(exc)}
 
         await asyncio.gather(*(enrich_one(p) for p in profiles))

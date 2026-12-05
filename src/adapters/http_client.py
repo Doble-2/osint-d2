@@ -8,12 +8,16 @@ Por qué un wrapper:
 
 from __future__ import annotations
 
+import asyncio
+from collections.abc import Callable
+from contextlib import AbstractAsyncContextManager, nullcontext
 from typing import Any
 from urllib.parse import urljoin
 
 import httpx
 
 from core.config import AppSettings
+from core.services.url_guard import SSRFBlockedError, resolve_public_addresses
 
 try:
     from bs4 import BeautifulSoup
@@ -22,6 +26,55 @@ except Exception:  # pragma: no cover
 
 
 MAX_BODY_BYTES = 5_000_000
+MAX_REDIRECTS = 5
+DEFAULT_TOTAL_TIMEOUT = 20.0
+
+
+class ResponseLimitError(Exception):
+    """The body cannot be read within the guarded request's limits."""
+
+
+def http_scan_failure(status_code: int) -> str | None:
+    """Classify an HTTP response before the scanner evaluates evidence."""
+    if status_code in (404, 410):
+        return "absent"
+    if status_code in (401, 403, 407, 451):
+        return "blocked"
+    if status_code in (429, 503):
+        return "limited"
+    if not 200 <= status_code < 300:
+        return "error"
+    return None
+
+
+def scan_exception_status(exc: Exception) -> str:
+    if isinstance(exc, SSRFBlockedError):
+        return "blocked"
+    if isinstance(exc, ResponseLimitError):
+        return "limited"
+    return "error"
+
+
+class _PinnedTransport(httpx.AsyncHTTPTransport):
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        # HTTPX retains the logical origin while the transport dials a vetted IP.
+        addresses = request.extensions.get("public_addresses")
+        if not addresses:
+            raise SSRFBlockedError("No validated addresses for request")
+        for address in addresses:
+            wire_request = httpx.Request(
+                request.method,
+                request.url.copy_with(host=address),
+                headers=request.headers,
+                stream=request.stream,
+                extensions={**request.extensions, "sni_hostname": request.url.raw_host.decode("ascii")},
+            )
+            try:
+                return await super().handle_async_request(wire_request)
+            except httpx.ConnectError:
+                if address == addresses[-1]:
+                    raise
+        raise AssertionError("No addresses to connect to")
 
 
 # ---------------------------------------------------------------------------
@@ -86,6 +139,7 @@ def build_async_client(
     settings: AppSettings | None = None,
     *,
     extra_headers: dict[str, str] | None = None,
+    guard_destinations: bool = False,
 ) -> httpx.AsyncClient:
     """Crea un ``httpx.AsyncClient`` con defaults seguros.
 
@@ -112,11 +166,20 @@ def build_async_client(
     if proxy_base and proxy_auth:
         proxy = httpx.Proxy(proxy_base, auth=proxy_auth)
 
+    transport = None
+    if guard_destinations and proxy is None:
+        # The pool keys by IP, which may be shared by unrelated TLS origins.
+        transport = _PinnedTransport(
+            limits=httpx.Limits(max_keepalive_connections=0),
+            trust_env=False,
+        )
     return httpx.AsyncClient(
         timeout=httpx.Timeout(settings.http_timeout_seconds),
-        follow_redirects=True,
+        follow_redirects=not guard_destinations,
         headers=headers,
         proxy=proxy,
+        transport=transport,
+        trust_env=not guard_destinations,
     )
 
 
@@ -134,6 +197,103 @@ async def get_limited(client: httpx.AsyncClient, url: str, **kwargs: Any) -> htt
         # The body is already decoded, so these headers no longer describe it.
         headers = {k: v for k, v in resp.headers.items() if k.lower() not in ("content-encoding", "content-length", "transfer-encoding")}
         return httpx.Response(resp.status_code, headers=headers, content=bytes(body[:MAX_BODY_BYTES]), request=resp.request)
+
+
+async def guarded_request(
+    client: httpx.AsyncClient,
+    method: str,
+    url: str,
+    *,
+    timeout: float = DEFAULT_TOTAL_TIMEOUT,
+    max_body_bytes: int = MAX_BODY_BYTES,
+    max_redirects: int = MAX_REDIRECTS,
+    headers: dict[str, str] | None = None,
+    content: str | None = None,
+    throttle: Callable[[str], AbstractAsyncContextManager[None]] | None = None,
+) -> httpx.Response:
+    """Fetch a public URL under one deadline covering DNS, redirects and body.
+
+    Build production clients with ``build_async_client(..., guard_destinations=True)``.
+    Direct transports connect only to vetted IPs. An explicitly configured
+    proxy resolves its own destination and must enforce public-only egress.
+    Oversized or compressed bodies raise ResponseLimitError. The total deadline
+    raises TimeoutError, and blocked destinations raise SSRFBlockedError.
+    Non-success responses carry status and headers with an empty body.
+    """
+    method = method.upper()
+    if method not in {"GET", "HEAD", "POST"}:
+        raise ValueError("Unsupported method for guarded request")
+    if max_body_bytes < 0 or max_redirects < 0:
+        raise ValueError("Request limits must be non-negative")
+    request_headers = httpx.Headers(headers)
+    for name in ("host", "authorization", "proxy-authorization", "cookie", "content-length", "transfer-encoding"):
+        request_headers.pop(name, None)
+    request_headers["Accept-Encoding"] = "identity"
+
+    async with asyncio.timeout(timeout):
+        for hop in range(max_redirects + 1):
+            async with throttle(url) if throttle else nullcontext():
+                addresses = await asyncio.to_thread(resolve_public_addresses, url)
+                async with client.stream(
+                    method, url, headers=request_headers, content=content,
+                    follow_redirects=False, auth=None, extensions={"public_addresses": addresses},
+                ) as response:
+                    if not response.has_redirect_location:
+                        body = b""
+                        if method != "HEAD" and response.is_success:
+                            body = await _read_guarded_body(response, max_body_bytes)
+                        headers_out = response.headers.copy()
+                        for name in ("content-encoding", "content-length", "transfer-encoding"):
+                            headers_out.pop(name, None)
+                        return httpx.Response(
+                            response.status_code, headers=headers_out, content=body, request=response.request,
+                        )
+                    if hop == max_redirects:
+                        raise httpx.TooManyRedirects("Guarded redirect limit exceeded", request=response.request)
+
+                    location = response.headers["location"]
+                    if "\\" in location or any(ord(char) <= 32 or ord(char) == 127 for char in location):
+                        raise ValueError("Invalid character in redirect URL")
+                    next_url = response.url.join(location)
+                    if response.url.scheme == "https" and next_url.scheme == "http":
+                        raise SSRFBlockedError("HTTPS downgrade redirect is blocked")
+
+                    if method == "POST" and response.status_code in (301, 302, 303):
+                        method, content = "GET", None
+                        request_headers.pop("content-type", None)
+                    if (next_url.scheme, next_url.host, next_url.port) != (
+                        response.url.scheme, response.url.host, response.url.port
+                    ):
+                        if method == "POST":
+                            raise SSRFBlockedError("Cross-origin POST redirect is blocked")
+                        request_headers = httpx.Headers({"Accept-Encoding": "identity"})
+                    url = str(next_url)
+
+    raise AssertionError("Redirect loop exhausted without a response")
+
+
+async def guarded_get(client: httpx.AsyncClient, url: str, **kwargs: Any) -> httpx.Response:
+    """GET shortcut for guarded_request with the same limits and exceptions."""
+    return await guarded_request(client, "GET", url, **kwargs)
+
+
+async def _read_guarded_body(response: httpx.Response, limit: int) -> bytes:
+    # Reject unsolicited encoding before decoding to avoid unbounded expansion.
+    if response.headers.get("content-encoding", "identity").lower().strip() != "identity":
+        raise ResponseLimitError("Unexpected compressed response")
+    length = response.headers.get("content-length", "")
+    if length.isascii() and length.isdecimal() and (len(length) > 20 or int(length) > limit):
+        raise ResponseLimitError("Response exceeds body limit")
+    if response.is_stream_consumed:  # e.g. an in-memory transport
+        if len(response.content) > limit:
+            raise ResponseLimitError("Response exceeds body limit")
+        return response.content
+    body = bytearray()
+    async for chunk in response.aiter_raw():
+        if len(chunk) > limit - len(body):
+            raise ResponseLimitError("Response exceeds body limit")
+        body.extend(chunk)
+    return bytes(body)
 
 
 # ---------------------------------------------------------------------------

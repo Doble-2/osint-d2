@@ -16,7 +16,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from core.config import AppSettings
-from core.services.agent_engine import AgentEngine, AgentStep
+from core.services.agent_engine import AgentEngine, AgentStep, _validated_report
 
 
 def _make_settings() -> AppSettings:
@@ -63,6 +63,32 @@ def _chat_response(*, message):
     resp = MagicMock()
     resp.choices = [choice]
     return resp
+
+
+def test_report_references_must_come_from_tool_results():
+    known = "https://example.com/source"
+    report = {"summary": "## 1. Identity\nA synthetic observation.", "highlights": [], "confidence": 0.4}
+    assert _validated_report({**report, "evidence_urls": [known]}, sensitive=False, observed={known}) is not None
+    assert _validated_report({**report, "evidence_urls": ["https://example.com/unknown"]}, sensitive=False, observed={known}) is None
+
+
+@pytest.mark.asyncio
+async def test_invalid_report_does_not_finish_and_tool_calls_are_bounded():
+    calls = [
+        _tool_call(name="generate_report", arguments={}, call_id="invalid"),
+        _tool_call(name="fetch_url", arguments={"url": "https://example.com/a"}, call_id="first"),
+        _tool_call(name="fetch_url", arguments={"url": "https://example.com/b"}, call_id="over-limit"),
+    ]
+    llm = AsyncMock()
+    llm.chat.completions.create.return_value = _chat_response(message=_assistant_message(tool_calls=calls))
+    tool = AsyncMock(return_value='{"title":"Fixture"}')
+    with patch("core.services.agent_engine.AsyncOpenAI", return_value=llm), \
+         patch("core.services.agent_engine.execute_tool", tool):
+        result = await AgentEngine(settings=_make_settings()).run("Synthetic case", max_steps=1)
+    tool.assert_awaited_once()
+    assert result.person.analysis is None
+    assert not result.finished_naturally
+    assert "budget" in result.steps[-1].tool_result
 
 
 # ---------------------------------------------------------------------------
@@ -237,7 +263,7 @@ class TestForcedReport:
         report_call = _tool_call(
             name="generate_report",
             arguments={
-                "summary": "Forced analysis",
+                "summary": "## 1. Identity\nForced analysis",
                 "highlights": ["Found"],
                 "confidence": 0.5,
             },

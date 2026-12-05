@@ -122,7 +122,8 @@ def test_dashboard_reflects_ai_configuration(monkeypatch):
     assert "not-a-real-key" not in html
 
 
-def test_investigate_api_endpoint():
+def test_investigate_api_endpoint(monkeypatch):
+    monkeypatch.setenv("OSINT_D2_AI_API_KEY", "test-key")
     payload = {
         "target": "test-subject",
         "mode": "agent",
@@ -137,3 +138,12 @@ def test_investigate_api_endpoint():
     assert "investigation_id" in data
     assert data["status"] == "started"
     assert data["target"] == "test-subject"
+
+
+def test_missing_agent_key_stops_before_creating_investigation(monkeypatch):
+    monkeypatch.setenv("OSINT_D2_AI_PROVIDER", "deepseek")
+    monkeypatch.setenv("OSINT_D2_AI_API_KEY", "")
+    with patch("adapters.web_server._run_investigation", new=AsyncMock()) as run:
+        response = client.post("/api/investigate", json={"target": "fixture"})
+    assert response.status_code == 400
+    run.assert_not_called()

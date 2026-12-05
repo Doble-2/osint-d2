@@ -13,14 +13,16 @@ Nota: el manifest real tiene muchos detalles; este es un MVP conservador.
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from typing import Any
+from collections import Counter
 from collections.abc import Callable
 
-from adapters.http_client import build_async_client, extract_html_metadata
+from adapters.http_client import build_async_client, extract_html_metadata, scan_exception_status
+from adapters.osint_sources.evidence import page_status
 from adapters.rate_limiter import (
     DomainRateLimiter,
+    bounded_checks,
     request_with_retry,
 )
 from core.config import AppSettings
@@ -74,9 +76,9 @@ async def run_sherlock_username(
     max_concurrency: int,
     no_nsfw: bool,
     progress_callback: Callable[[int, int, str], None] | None = None,
+    status_counts: dict[str, int] | None = None,
 ) -> tuple[list[SocialProfile], int]:
-    """Run Sherlock checks. Returns (found_profiles, error_count)."""
-    sem = asyncio.Semaphore(max(1, max_concurrency))
+    """Return confirmed hits and the number of inconclusive checks."""
 
     # Rate limiter por dominio
     rate_limiter = DomainRateLimiter(
@@ -97,131 +99,93 @@ async def run_sherlock_username(
         if no_nsfw and _is_nsfw(info):
             continue
         items.append((site_name, info))
-    total = len(items) * max(1, len(usernames))
+    total = len(items) * len(usernames)
     if progress_callback:
         # Primer tick: permite inicializar la UI.
-        progress_callback(0, total, "")
+        try:
+            progress_callback(0, total, "")
+        except Exception:
+            pass
 
-    async with build_async_client(settings) as client:
+    found: list[SocialProfile] = []
+    counts: Counter[str] = Counter()
+    async with build_async_client(settings, guard_destinations=True) as client:
 
-        async def check(site_name: str, info: dict[str, Any], username: str) -> SocialProfile | None:
+        async def check(site_name: str, info: dict[str, Any], username: str) -> tuple[str, str, SocialProfile | None]:
+            label = f"sherlock:{site_name}:{username}"
             url_t = info.get("url")
             if not isinstance(url_t, str) or not url_t:
-                return None
-
+                return label, "error", None
             url = _interpolate(url_t, username)
-            error_type = info.get("errorType")
-            if isinstance(error_type, str):
-                error_types = [error_type]
-            elif isinstance(error_type, list):
-                error_types = [t for t in error_type if isinstance(t, str)]
-            else:
+            error_types = info.get("errorType")
+            if isinstance(error_types, str):
+                error_types = [error_types]
+            elif not isinstance(error_types, list):
                 error_types = []
+            error_codes = info.get("errorCode")
+            if isinstance(error_codes, int):
+                error_codes = [error_codes]
+            elif not isinstance(error_codes, list):
+                error_codes = []
 
             headers = info.get("headers") if isinstance(info.get("headers"), dict) else None
-            request_method = info.get("request_method")
-            if not isinstance(request_method, str):
-                request_method = "GET"
-            request_method = request_method.upper()
+            method = info.get("request_method") or "GET"
+            try:
+                response = await request_with_retry(
+                    client, method, url, rate_limiter, headers=headers,
+                    timeout=settings.http_timeout_seconds,
+                )
+                status = page_status(response, url, username)
+                if status in {"found", "unverified"} and (
+                    ("status_code" in error_types and response.status_code in error_codes)
+                    or ("message" in error_types and _contains_any(response.text, info.get("errorMsg")))
+                ):
+                    status = "absent"
+                if status != "found":
+                    return label, status, None
 
-            async with sem:
-                try:
-                    resp = await request_with_retry(
-                        client,
-                        request_method,
-                        url,
-                        rate_limiter,
-                        headers=headers,
-                    )
-                    text = "" if request_method == "HEAD" else (resp.text or "")
-
-                    status = resp.status_code
-                    final_url = str(resp.url)
-
-                    exists = None
-
-                    if "response_url" in error_types:
-                        exists = 200 <= status < 300
-
-                    if "status_code" in error_types and exists is None:
-                        error_codes = info.get("errorCode")
-                        if isinstance(error_codes, int):
-                            error_codes = [error_codes]
-                        if isinstance(error_codes, list):
-                            error_codes = [c for c in error_codes if isinstance(c, int)]
-                        else:
-                            error_codes = None
-
-                        if status < 200 or status >= 300:
-                            exists = False
-                        elif error_codes and status in error_codes:
-                            exists = False
-                        else:
-                            exists = True
-
-                    if "message" in error_types and exists is None:
-                        error_msg = info.get("errorMsg")
-                        # Si el errorMsg aparece, entonces NO existe.
-                        exists = not _contains_any(text, error_msg)
-
-                    if exists is None:
-                        # Fallback conservador
-                        exists = 200 <= status < 300
-
-                    if not exists:
-                        return None
-
-                    html_meta = extract_html_metadata(html=text, base_url=final_url)
-                    metadata: dict[str, Any] = {
+                final_url = str(response.url)
+                html_meta = extract_html_metadata(html=response.text, base_url=final_url)
+                profile = SocialProfile(
+                    url=final_url,
+                    username=username,
+                    network_name=_slug(site_name),
+                    exists=True,
+                    metadata={
                         "source": "sherlock",
                         "site_name": site_name,
                         "url_main": info.get("urlMain"),
                         "errorType": error_types,
-                        "status_code": status,
+                        "status_code": response.status_code,
                         "final_url": final_url,
+                        "scan_status": status,
                         **html_meta,
-                    }
+                    },
+                    bio=html_meta.get("meta_description"),
+                    image_url=html_meta.get("og_image"),
+                )
+                return label, status, profile
+            except Exception as exc:
+                logger.debug("Sherlock check failed on %s (%s)", site_name, type(exc).__name__)
+                return label, scan_exception_status(exc), None
 
-                    return SocialProfile(
-                        url=final_url,
-                        username=username,
-                        network_name=_slug(site_name),
-                        exists=True,
-                        metadata=metadata,
-                        bio=html_meta.get("meta_description"),
-                        image_url=html_meta.get("og_image"),
-                    )
-                except Exception as exc:
-                    logger.debug("Sherlock check failed for %s on %s: %s", username, site_name, exc)
-                    return exc  # Return exception to count it
-
-        tasks: list[asyncio.Future[SocialProfile | None]] = []
-        task_labels: dict[asyncio.Future[SocialProfile | None], str] = {}
-        for name, info in items:
-            for username in usernames:
-                label = f"sherlock:{name}:{username}"
-                t = asyncio.create_task(check(name, info, username), name=label)
-                tasks.append(t)
-                task_labels[t] = label
-
+        checks = (check(name, info, username) for name, info in items for username in usernames)
         completed = 0
-        found: list[SocialProfile] = []
-        error_count = 0
-        for t in asyncio.as_completed(tasks):
-            r = await t
+        async for label, status, profile in bounded_checks(checks, max_concurrency):
+            counts[status] += 1
+            if profile is not None:
+                found.append(profile)
             completed += 1
             if progress_callback:
                 try:
-                    progress_callback(completed, total, task_labels.get(t, ""))
+                    progress_callback(completed, total, label)
                 except Exception:
-                    # Nunca dejar que la UI rompa el scanning.
                     pass
-            if isinstance(r, Exception):
-                error_count += 1
-            elif r is not None:
-                found.append(r)
 
+    if status_counts is not None:
+        for status, count in counts.items():
+            status_counts[status] = status_counts.get(status, 0) + count
+    error_count = sum(counts[state] for state in ("blocked", "limited", "error", "unverified"))
     if error_count:
-        logger.info("Sherlock scan completed: %d found, %d errors out of %d checks.", len(found), error_count, total)
-
+        logger.info("Sherlock scan outcomes: %s", dict(counts))
     return found, error_count

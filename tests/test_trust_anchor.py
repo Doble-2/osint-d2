@@ -17,7 +17,6 @@ from core.services.trust_anchor import (
     ReferenceIdentity,
     TrustAnchor,
     _extract_keywords,
-    _extract_name_from_email,
     _hash_image_url,
     _normalize,
     build_reference_from_profiles,
@@ -110,40 +109,6 @@ class TestHashImageUrl:
         assert len(h) == 12
 
 
-class TestExtractNameFromEmail:
-    def test_dot_separated(self):
-        parts = _extract_name_from_email("janelle.rivera@gmail.com")
-        assert parts == ["janelle", "rivera"]
-
-    def test_underscore_separated(self):
-        parts = _extract_name_from_email("john_doe@gmail.com")
-        assert parts == ["john", "doe"]
-
-    def test_hyphen_separated(self):
-        parts = _extract_name_from_email("john-doe@gmail.com")
-        assert parts == ["john", "doe"]
-
-    def test_concatenated_with_hint(self):
-        parts = _extract_name_from_email(
-            "janellerivera@gmail.com",
-            known_usernames=["xjanelle"],
-        )
-        assert "janelle" in parts
-        assert "rivera" in parts
-
-    def test_single_short_word(self):
-        parts = _extract_name_from_email("joe@gmail.com")
-        assert parts == ["joe"]
-
-    def test_single_long_word_splits(self):
-        parts = _extract_name_from_email("janedoe@gmail.com")
-        assert len(parts) >= 2  # Should attempt to split
-
-
-# ---------------------------------------------------------------------------
-# ReferenceIdentity
-# ---------------------------------------------------------------------------
-
 class TestReferenceIdentity:
     def test_empty(self):
         ref = ReferenceIdentity()
@@ -174,7 +139,7 @@ class TestBuildReference:
         anchors = [TrustAnchor.parse("email:janellerivera@gmail.com")]
         ref = build_reference_from_profiles([], anchors)
         assert "janellerivera@gmail.com" in ref.emails
-        assert len(ref.names) > 0  # Should extract name from email
+        assert not ref.names
 
     def test_builds_from_network_anchor(self):
         profile = self._make_profile(
@@ -197,7 +162,7 @@ class TestBuildReference:
         )
         anchors = [TrustAnchor.parse("instagram:xjanelle")]
         ref = build_reference_from_profiles([profile], anchors)
-        assert ref.is_empty()
+        assert not ref.names and not ref.trusted_networks
 
     def test_extracts_avatar_hash(self):
         profile = self._make_profile(
@@ -230,18 +195,18 @@ class TestVerifyProfile:
         defaults.update(kwargs)
         return SocialProfile(**defaults)
 
-    def test_empty_reference_returns_verified(self):
+    def test_empty_reference_does_not_verify(self):
         ref = self._make_ref()
         profile = self._make_profile()
         result = verify_profile(profile, ref)
-        assert result.verified is True
-        assert result.confidence == 0.5
+        assert result.verified is False
+        assert result.confidence == 0.0
 
-    def test_non_existing_profile_always_verified(self):
+    def test_absent_account_not_verified(self):
         ref = self._make_ref(names={"jane doe"})
         profile = self._make_profile(exists=False)
         result = verify_profile(profile, ref)
-        assert result.verified is True
+        assert result.verified is False
 
     def test_trusted_profile_always_verified(self):
         ref = self._make_ref(
@@ -256,14 +221,13 @@ class TestVerifyProfile:
         assert result.verified is True
         assert result.confidence == 1.0
 
-    def test_matching_name_high_confidence(self):
+    def test_matching_name_needs_corroboration(self):
         ref = self._make_ref(names={"janelle rivera"})
         profile = self._make_profile(
             metadata={"name": "Janelle Rivera"},
         )
         result = verify_profile(profile, ref)
-        assert result.verified is True
-        assert result.confidence >= 0.8
+        assert result.verified is False
 
     def test_contradicting_name_low_confidence(self):
         ref = self._make_ref(names={"janelle rivera"})
@@ -278,8 +242,7 @@ class TestVerifyProfile:
         ref = self._make_ref(names={"angel"})
         profile = self._make_profile(metadata={})
         result = verify_profile(profile, ref)
-        # No name data → neutral (shouldn't fail)
-        assert result.verified is True
+        assert result.verified is False
 
 
 # ---------------------------------------------------------------------------

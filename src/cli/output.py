@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 
 from rich.console import Console
 from rich.prompt import Confirm, Prompt
 
-from adapters.report_store import purge_expired
+from adapters.report_store import new_report_dir, purge_expired
 from core.config import AppSettings
 from adapters.json_exporter import export_person_json
 from adapters.report_exporter import export_person_html, export_person_pdf
@@ -41,10 +40,12 @@ def print_profiles_table(*, person: PersonEntity, primary_usernames: list[str]) 
             maybe_err = profile.metadata.get("error")
             if isinstance(maybe_err, str):
                 err = maybe_err
+        scan_status = profile.metadata.get("scan_status")
+        exists = "UNKNOWN" if err or scan_status in {"blocked", "limited", "error", "unverified"} else ("YES" if profile.exists else "NO")
         table.add_row(
             profile.network_name,
             profile.username,
-            "YES" if profile.exists else "NO",
+            exists,
             str(profile.url),
             err,
         )
@@ -145,8 +146,7 @@ def handle_exports(
 
     purge_expired(AppSettings().report_retention_days)
     safe_name = sanitize_target_for_filename(person.target)
-    reports_dir = Path("reports")
-    reports_dir.mkdir(parents=True, exist_ok=True)
+    reports_dir = new_report_dir(person.target)
 
     if export_canvas or export_html:
         try:
@@ -165,12 +165,12 @@ def handle_exports(
 
     if export_pdf:
         try:
-            out_path = Path("reports") / f"{safe_name}.pdf"
+            out_path = reports_dir / f"{safe_name}.pdf"
             export_person_pdf(person=person, output_path=out_path, language=language)
             console.print(f"\n[green]PDF generated:[/green] {out_path}")
         except Exception as exc:
             console.print(f"\n[red]PDF export failed:[/red] {exc}")
-            html_path = Path("reports") / f"{safe_name}.html"
+            html_path = reports_dir / f"{safe_name}.html"
             try:
                 export_person_html(person=person, output_path=html_path, language=language)
                 console.print(f"[yellow]Fallback HTML generated:[/yellow] {html_path}")
@@ -179,7 +179,7 @@ def handle_exports(
 
     if export_json:
         try:
-            json_path = Path("reports") / f"{safe_name}.json"
+            json_path = reports_dir / f"{safe_name}.json"
             export_person_json(person=person, output_path=json_path)
             console.print(f"\n[green]JSON generated:[/green] {json_path}")
         except Exception as exc:

@@ -100,14 +100,13 @@ def wizard() -> None:
 
         # Ensure AI is configured.
         settings_now = AppSettings()
-        if not (settings_now.ai_api_key.get_secret_value() if settings_now.ai_api_key else "").strip():
+        if settings_now.ai_provider.lower() != "ollama" and not settings_now.ai_api_key:
             console.print(
                 "[yellow]Agent mode requires an AI provider.[/yellow]"
             )
-            if Confirm.ask("Configure AI provider now?", default=True):
-                if not _prompt_ai_setup(default="deepseek"):
-                    console.print("[red]AI provider is required for agent mode.[/red]")
-                    raise typer.Exit(code=2)
+            if not Confirm.ask("Configure AI provider now?", default=True) or not _prompt_ai_setup(default="deepseek"):
+                console.print("[red]AI provider is required for agent mode.[/red]")
+                raise typer.Exit(code=2)
 
         final_settings = apply_proxy_overrides(
             AppSettings(),

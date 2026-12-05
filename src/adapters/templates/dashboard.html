@@ -19,6 +19,7 @@
       color-scheme: dark;
       --bg: #0c0f12; --surface: #141820; --surface-2: #1a1f28;
       --surface-3: #222832; --border: rgba(255,255,255,0.09); --border-2: rgba(255,255,255,0.18);
+      --control-border: #687588;
       --text: #e8ecf0; --text-2: #b4bdc9; --text-3: #8f9aab;
       --accent: #2dd4bf; --accent-bg: rgba(45,212,191,0.1);
       --green: #34d399; --green-bg: rgba(52,211,153,0.1);
@@ -37,7 +38,7 @@
 
     /* Layout */
     .app { display: flex; flex-direction: column; height: 100%; }
-    .topbar { height: 48px; border-bottom: 1px solid var(--border); background: var(--surface); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px; flex-shrink: 0; }
+    .topbar { min-height: 48px; border-bottom: 1px solid var(--border); background: var(--surface); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; padding: 4px 16px; flex-shrink: 0; }
     .workspace { flex: 1; display: flex; min-height: 0; }
     .sidebar { width: 360px; flex-shrink: 0; border-inline-end: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; overflow: hidden; }
     .main-area { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
@@ -46,7 +47,7 @@
     .logo { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
     .logo-text { font-size: 14px; font-weight: 700; }
     .logo-sub { font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; }
     .badge-ok { background: var(--green-bg); color: var(--green); }
     .badge-active { background: var(--accent-bg); color: var(--accent); }
@@ -56,14 +57,15 @@
     .badge-active .badge-dot { animation: pulse 1.5s infinite; }
     @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .lang-select { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 4px 6px; font: 12px var(--font); cursor: pointer; }
+    .lang-select { background: var(--surface-2); color: var(--text); border: 1px solid var(--control-border); border-radius: var(--radius-sm); padding: 4px 6px; font: 13px var(--font); min-height: 32px; cursor: pointer; }
 
     /* Buttons */
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 12px; border-radius: var(--radius-sm); font: 500 12px var(--font); border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; transition: background 150ms, border-color 150ms; white-space: nowrap; }
-    .btn:hover { background: var(--surface-3); border-color: var(--border-2); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 12px; min-height: 32px; border-radius: var(--radius-sm); font: 500 13px var(--font); border: 1px solid var(--control-border); background: var(--surface-2); color: var(--text); cursor: pointer; transition: background 150ms, border-color 150ms; }
+    .btn:hover { background: var(--surface-3); border-color: var(--text-3); }
+    .btn[aria-disabled="true"] { cursor: wait; }
     .btn-primary { background: var(--accent); color: #042f2e; border-color: var(--accent); font-weight: 600; }
     .btn-primary:hover { background: #5eead4; border-color: #5eead4; }
-    .btn-danger { color: var(--red); border-color: rgba(248,113,113,0.35); background: var(--red-bg); }
+    .btn-danger { color: var(--red); border-color: var(--red); background: var(--red-bg); }
     .btn-danger:hover { background: rgba(248,113,113,0.18); border-color: var(--red); }
     .icon-btn { padding: 6px 10px; }
 
@@ -72,19 +74,19 @@
     .sidebar-title { font-size: 15px; font-weight: 600; }
     #form-toggle-btn { display: none; }
     .sidebar-form { flex: 1; overflow-y: auto; padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 20px; }
+    #vector-form { display: flex; flex-direction: column; gap: 20px; }
     .form-section { display: flex; flex-direction: column; gap: 12px; }
     .form-section-label { font-size: 13px; font-weight: 600; color: var(--text-2); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .optional-badge { font-size: 12px; font-weight: 400; color: var(--text-3); }
     .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-    .field-label { font-size: 12px; font-weight: 500; color: var(--text-2); }
-    .req { color: var(--accent); font-weight: 700; }
+    .field-label { font-size: 13px; font-weight: 500; color: var(--text-2); }
     .field-hint { font-size: 12px; color: var(--text-3); line-height: 1.45; }
-    .input-box { position: relative; display: flex; align-items: center; border-radius: var(--radius-sm); border: 1px solid var(--border-2); background: var(--bg); transition: border-color 150ms; }
+    .input-box { position: relative; display: flex; align-items: center; border-radius: var(--radius-sm); border: 1px solid var(--control-border); background: var(--bg); transition: border-color 150ms; }
     .input-box:hover { border-color: var(--text-3); }
     .input-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
     .input-box:has([aria-invalid="true"]) { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
     .input-box:has(:disabled) { opacity: .5; }
-    .input-box input, .input-box select { border: none; background: transparent; padding: 8px 10px; flex: 1; width: 100%; min-width: 0; font: 13px var(--font); color: var(--text); outline: none; }
+    .input-box input, .input-box select { border: none; background: transparent; padding: 8px 10px; flex: 1; width: 100%; min-width: 0; font: 14px var(--font); color: var(--text); outline: none; }
     .input-box input::placeholder { color: var(--text-3); }
     .input-box select { appearance: none; padding-inline-end: 28px; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238f9aab' d='M6 9L1 4h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
     [dir="rtl"] .input-box select { background-position: left 10px center; }
@@ -99,12 +101,12 @@
     .check-row input { accent-color: var(--accent); margin-top: 2px; }
     .check-row small { display: block; font-size: 12px; color: var(--text-3); }
     .notice-body { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
-    .key-form { display: flex; gap: 6px; }
-    .key-form input { flex: 1; min-width: 0; }
+    .key-form { display: flex; gap: 6px; flex-wrap: wrap; }
+    .key-form .input-box { flex: 1 1 120px; }
     .notice { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--orange-bg); color: var(--orange); font-size: 12px; line-height: 1.5; }
     .sidebar-footer { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
     .btn-launch { width: 100%; padding: 10px 16px; font-size: 13px; }
-    .btn-launch.is-loading { pointer-events: none; background: var(--surface-3); border-color: var(--border); color: var(--text); }
+    .btn-launch.is-loading { background: var(--surface-3); color: var(--text); }
     .btn-busy { display: none; align-items: center; gap: 8px; }
     .btn-launch.is-loading .btn-busy { display: inline-flex; }
     .btn-launch.is-loading .btn-label { display: none; }
@@ -123,21 +125,21 @@
     .run-error { display: none; padding: 10px 16px; background: var(--red-bg); color: var(--red); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
     .run-error.is-visible { display: block; }
     .run-error small { display: block; color: var(--text-2); font-size: 12px; }
+    .run-message { padding: 8px 16px; color: var(--orange); font-size: 13px; line-height: 1.5; }
+    .run-message:empty { display: none; }
 
     /* Tabs */
     .view-tabs { display: flex; padding: 0 8px; border-bottom: 1px solid var(--border); background: var(--surface); flex-shrink: 0; overflow-x: auto; scrollbar-width: none; }
     .view-tab { padding: 10px 12px; font: 500 13px var(--font); color: var(--text-3); border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
     .view-tab i { font-size: 12px; }
     .view-tab:hover { color: var(--text); }
+    .view-tab:focus-visible { outline-offset: -3px; }
     .view-tab.is-active { color: var(--text); border-bottom-color: var(--accent); }
-    .view-panel { flex: 1; flex-direction: column; min-height: 0; position: relative; }
+    .view-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; position: relative; }
 
     /* Empty states */
     .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; padding: 32px; gap: 16px; text-align: center; }
     .empty-desc { font-size: 15px; color: var(--text); max-width: 42ch; line-height: 1.5; text-wrap: balance; }
-    .empty-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; list-style: none; padding: 0; }
-    .empty-step { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-3); }
-    .step-dot { width: 20px; height: 20px; border-radius: 50%; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--text-2); }
     .panel-empty { color: var(--text-3); font-size: 13px; text-align: center; padding: 48px 16px; }
 
     /* Report */
@@ -164,6 +166,8 @@
     #report-summary pre { overflow-x: auto; }
 
     /* Graph */
+    #graph-live, #graph-svg-container { flex: 1; min-height: 0; position: relative; }
+    #graph-svg-container { display: flex; flex-direction: column; }
     #graph-canvas { position: absolute; inset: 0; }
     .empty-state { position: relative; }
     .svg-stage { flex: 1; position: relative; overflow: hidden; cursor: grab; touch-action: none; min-height: 0; }
@@ -175,6 +179,13 @@
     .svg-controls .btn { min-width: 34px; padding: 6px 10px; }
     .graph-stats { position: absolute; top: 12px; inset-inline-start: 12px; z-index: 10; background: var(--surface); padding: 4px 10px; border-radius: 99px; font-size: 12px; color: var(--text-2); pointer-events: none; }
     .graph-stats .val { color: var(--text); font-weight: 600; }
+    .graph-text { padding: 0 16px; border-top: 1px solid var(--border-2); background: var(--surface); }
+    .graph-text summary { padding: 10px 0; color: var(--text); font-size: 14px; cursor: pointer; }
+    .graph-text-content { max-block-size: min(34vh, 250px); overflow: auto; padding: 2px 4px 12px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+    .graph-text-content h3 { padding-block: 6px; font-size: 14px; }
+    .graph-text-content ul { padding-inline-start: 22px; }
+    .graph-text-content table { border-collapse: collapse; width: 100%; }
+    .graph-text-content th, .graph-text-content td { border-bottom: 1px solid var(--border-2); padding: 4px 8px; text-align: start; }
 
     /* Timeline */
     #timeline-container { overflow-y: auto; padding: 24px; }
@@ -194,7 +205,7 @@
     .tl-fact { font-size: 12px; background: var(--surface-2); color: var(--text-2); padding: 2px 8px; border-radius: 99px; overflow-wrap: anywhere; }
 
     /* Console */
-    .console-label { font-size: 12px; color: var(--text-3); padding: 12px 16px 0; }
+    .console-label { font-size: 13px; color: var(--text-2); padding: 12px 16px 0; }
     #terminal-logs { flex: 1; padding: 8px 16px 16px; overflow-y: auto; font-family: var(--mono); font-size: 12px; line-height: 1.7; color: var(--text-2); overflow-wrap: anywhere; }
     .log-muted { color: var(--text-3); }
     .log-step { color: var(--text); font-weight: 500; margin-top: 6px; }
@@ -207,14 +218,15 @@
       .sidebar.is-collapsed { flex: 0 0 auto; }
       .sidebar.is-collapsed .sidebar-form, .sidebar.is-collapsed .sidebar-footer { display: none; }
       .sidebar.is-collapsed .sidebar-header { padding-block: 6px; }
-      .sidebar:not(.is-collapsed) ~ .main-area { display: none; }
+      .sidebar:not(.is-collapsed) ~ .main-area { flex: 0 0 auto; }
+      .sidebar:not(.is-collapsed) ~ .main-area > :is(.view-tabs, .view-panel, .progress) { display: none; }
       .workspace { flex-direction: column; }
       #form-toggle-btn { display: inline-flex; }
       .input-box input, .input-box select { min-height: 44px; font-size: 16px; }
       .btn, .lang-select, .view-tab { min-height: 44px; }
       .btn { min-width: 44px; }
       .logo-sub { display: none; }
-      .topbar { height: 52px; padding: 0 12px; }
+      .topbar { min-height: 52px; padding-inline: 12px; }
       #report-panel, #timeline-container { padding: 16px; }
     }
     /* letter-spacing breaks the joining of Arabic letters */
@@ -235,7 +247,8 @@
     </div>
     <div class="topbar-actions">
       <span id="badge-status" class="badge badge-ok" role="status" aria-live="polite"><span class="badge-dot"></span> {{ t.status_ready }}</span>
-      <select id="ui-lang-select" class="lang-select" aria-label="{{ t.label_ui_lang }}" onchange="window.location.href='/?lang='+this.value">
+      <label class="field-label" for="ui-lang-select">{{ t.label_ui_lang }}</label>
+      <select id="ui-lang-select" class="lang-select" onchange="window.location.href='/?lang='+this.value">
         <option value="en" {% if ui_lang == 'en' %}selected{% endif %}>EN</option>
         <option value="es" {% if ui_lang == 'es' %}selected{% endif %}>ES</option>
         <option value="pt" {% if ui_lang == 'pt' %}selected{% endif %}>PT</option>
@@ -252,18 +265,24 @@
     <aside id="control-panel" class="sidebar">
       <div class="sidebar-header">
         <h2 class="sidebar-title">{{ t.section_config }}</h2>
-        <button onclick="toggleForm()" class="btn icon-btn" id="form-toggle-btn" aria-label="{{ t.aria_toggle_form }}" aria-expanded="true" aria-controls="vector-form"><i id="form-chevron" class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>
+        <button onclick="toggleForm()" class="btn icon-btn" id="form-toggle-btn" aria-label="{{ t.aria_toggle_form }}" aria-expanded="true" aria-controls="sidebar-fields sidebar-footer"><i id="form-chevron" class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>
       </div>
-      <div id="vector-form" class="sidebar-form">
-        <div id="api-key-notice" class="notice" role="note" style="display:none">
-          <i class="fa-solid fa-triangle-exclamation" aria-hidden="true" style="margin-top:2px"></i>
-          <div class="notice-body">
-            <span>{{ t.warn_no_api_key }}</span>
-            <form id="api-key-form" class="key-form" onsubmit="saveApiKey(event)" autocomplete="off">
-              <input type="password" id="api-key-input" class="form-input" aria-label="{{ t.label_api_key }}" placeholder="{{ t.label_api_key }}" autocomplete="off" required maxlength="512">
-              <button type="submit" class="btn">{{ t.btn_save_key }}</button>
-            </form>
-            <span id="api-key-status" role="status"></span>
+      <div id="sidebar-fields" class="sidebar-form">
+        <form id="vector-form" novalidate>
+        <div class="form-row">
+          <div class="field">
+            <label class="field-label" for="mode-select">{{ t.label_mode }}</label>
+            <div class="input-box">
+              <select id="mode-select"><option value="agent">{{ t.mode_agent }}</option><option value="phone">{{ t.mode_telecom }}</option></select>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="lang-select">{{ t.label_lang }}</label>
+            <div class="input-box">
+              <select id="lang-select">
+                {% for value, label in [('en', 'English'), ('es', 'Español'), ('pt', 'Português'), ('ar', 'العربية'), ('ru', 'Русский')] %}<option value="{{ value }}" lang="{{ value }}" {% if ui_lang == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+              </select>
+            </div>
           </div>
         </div>
 
@@ -271,15 +290,16 @@
         <div class="form-section">
           <div class="form-section-label">{{ t.section_identity }}</div>
           <div class="field">
-            <label class="field-label" for="target-input">{{ t.label_target }} <span class="req" aria-hidden="true">*</span></label>
+            <label class="field-label" for="target-input">{{ t.label_target }} <span class="optional-badge">{{ t.optional }}</span></label>
             <div class="input-box">
-              <input type="text" id="target-input" aria-required="true" aria-describedby="form-error" maxlength="200" value="" placeholder="{{ t.label_target_hint }}">
+              <input type="text" id="target-input" dir="auto" aria-describedby="target-hint" maxlength="200">
             </div>
+            <div class="field-hint" id="target-hint">{{ t.label_target_hint }}</div>
           </div>
           <div class="field">
             <label class="field-label" for="usernames-input">{{ t.label_usernames }}</label>
             <div class="input-box">
-              <input type="text" id="usernames-input" dir="ltr" aria-describedby="usernames-hint" value="" placeholder="username1, username2" oninput="updateVecCounts()">
+              <input type="text" id="usernames-input" dir="ltr" aria-describedby="usernames-hint" placeholder="username1, username2">
               <span class="vec-count" id="vc-users" aria-hidden="true" hidden>0</span>
             </div>
             <div class="field-hint" id="usernames-hint">{{ t.label_usernames_hint }}</div>
@@ -292,16 +312,17 @@
           <div class="field">
             <label class="field-label" for="emails-input">{{ t.label_emails }}</label>
             <div class="input-box">
-              <input type="text" id="emails-input" dir="ltr" value="" placeholder="{{ t.placeholder_email }}" oninput="updateVecCounts()">
+              <input type="text" id="emails-input" dir="ltr" placeholder="{{ t.placeholder_email }}">
               <span class="vec-count" id="vc-emails" aria-hidden="true" hidden>0</span>
             </div>
           </div>
           <div class="field">
             <label class="field-label" for="phones-input">{{ t.label_phones }}</label>
             <div class="input-box">
-              <input type="text" id="phones-input" dir="ltr" value="" placeholder="{{ t.placeholder_phone }}" oninput="updateVecCounts()">
+              <input type="text" id="phones-input" dir="ltr" aria-describedby="phone-required-hint" placeholder="{{ t.placeholder_phone }}">
               <span class="vec-count" id="vc-phones" aria-hidden="true" hidden>0</span>
             </div>
+            <div class="field-hint" id="phone-required-hint" hidden>{{ t.err_phone_required }}</div>
           </div>
         </div>
 
@@ -311,7 +332,7 @@
           <div class="field">
             <label class="field-label" for="anchors-input">{{ t.label_anchors }}</label>
             <div class="input-box">
-              <input type="text" id="anchors-input" dir="ltr" aria-describedby="anchors-hint" value="" placeholder="github:user, web:https://..." oninput="updateVecCounts()">
+              <input type="text" id="anchors-input" dir="ltr" aria-describedby="anchors-hint" placeholder="github:user, web:https://...">
               <span class="vec-count" id="vc-anchors" aria-hidden="true" hidden>0</span>
             </div>
             <div class="field-hint" id="anchors-hint">{{ t.anchors_hint }}</div>
@@ -319,43 +340,27 @@
         </div>
 
         <!-- Engine config -->
-        <div class="form-section">
+        <div class="form-section" id="agent-options">
+          <div class="field">
+            <label class="field-label" for="ai-provider-select">{{ t.label_provider }}</label>
+            <div class="input-box">
+              {% set provider_labels = {'deepseek':'DeepSeek', 'openai':'OpenAI', 'ollama':'Ollama', 'groq':'Groq', 'groq-70b':'Groq 70B', 'groq-fast':'Groq Fast', 'openrouter':'OpenRouter', 'huggingface':'Hugging Face'} %}
+              {% set presets = ai_providers | default({'deepseek': {}, 'openai': {}, 'ollama': {}}) %}
+              <select id="ai-provider-select" data-configured-provider="{{ ai_provider | e }}">
+                {% for value, preset in presets.items() %}<option value="{{ value | e }}"{% if ai_provider == value %} selected{% endif %}{% if preset.key_configured | default(false) %} data-key-configured="true"{% endif %}>{{ preset.label | default(provider_labels.get(value, value)) | e }}</option>{% endfor %}
+                {% if ai_provider not in presets %}<option value="{{ ai_provider | e }}" selected data-custom>{{ ai_provider | e }}</option>{% endif %}
+              </select>
+            </div>
+          </div>
           <button type="button" onclick="toggleAdvanced()" class="advanced-toggle" aria-expanded="false" aria-controls="advanced-options" id="adv-toggle">
             <span>{{ t.section_engine }}</span>
             <i id="adv-chevron" class="fa-solid fa-chevron-down" aria-hidden="true"></i>
           </button>
           <div id="advanced-options" hidden>
-            <div class="form-row">
-              <div class="field">
-                <label class="field-label" for="mode-select">{{ t.label_mode }}</label>
-                <div class="input-box">
-                  <select id="mode-select" onchange="updateModeUI()"><option value="agent">{{ t.mode_agent }}</option><option value="phone">{{ t.mode_telecom }}</option></select>
-                </div>
-              </div>
-              <div class="field">
-                <label class="field-label" for="ai-provider-select">{{ t.label_provider }}</label>
-                <div class="input-box">
-                  <select id="ai-provider-select" onchange="updateModeUI()">
-                    {% for value, label in [('deepseek', 'DeepSeek'), ('openai', 'OpenAI'), ('ollama', 'Ollama')] %}<option value="{{ value }}" {% if ai_provider == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
-                    {% if ai_provider not in ['deepseek', 'openai', 'ollama'] %}<option value="{{ ai_provider }}" selected>{{ ai_provider }}</option>{% endif %}
-                  </select>
-                </div>
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="field">
-                <label class="field-label" for="lang-select">{{ t.label_lang }}</label>
-                <div class="input-box">
-                  <select id="lang-select">
-                    {% for value, label in [('en', 'English'), ('es', 'Español'), ('pt', 'Português'), ('ar', 'العربية'), ('ru', 'Русский')] %}<option value="{{ value }}" {% if ui_lang == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
-                  </select>
-                </div>
-              </div>
-              <div class="field">
-                <label class="field-label" for="max-steps-input">{{ t.label_steps }}</label>
-                <div class="input-box">
-                  <input type="number" id="max-steps-input" value="6" min="3" max="15">
-                </div>
+            <div class="field">
+              <label class="field-label" for="max-steps-input">{{ t.label_steps }}</label>
+              <div class="input-box">
+                <input type="number" id="max-steps-input" value="6" min="3" max="15">
               </div>
             </div>
             <label class="check-row">
@@ -368,14 +373,30 @@
             </label>
           </div>
         </div>
+        </form>
+        <div id="api-key-notice" class="notice" hidden>
+          <i class="fa-solid fa-triangle-exclamation" aria-hidden="true" style="margin-top:2px"></i>
+          <div class="notice-body">
+            <span id="api-key-hint">{{ t.warn_no_api_key }}</span>
+            <label class="field-label" for="api-key-input" id="api-key-label">{{ t.label_api_key }}</label>
+            <form id="api-key-form" class="key-form" onsubmit="saveApiKey(event)" autocomplete="off">
+              <div class="input-box">
+                <input type="password" id="api-key-input" aria-describedby="api-key-hint api-key-status" autocomplete="off" required maxlength="512">
+              </div>
+              <button type="submit" id="btn-save-key" class="btn">{{ t.btn_save_key }}</button>
+            </form>
+            <span id="api-key-status" role="status"></span>
+          </div>
+        </div>
       </div>
 
-      <div class="sidebar-footer">
+      <div class="sidebar-footer" id="sidebar-footer">
         <p id="form-error" class="form-error" role="alert"></p>
-        <button id="btn-start" onclick="launchInvestigation()" class="btn btn-primary btn-launch">
+        <button id="btn-start" form="vector-form" type="submit" class="btn btn-primary btn-launch">
           <span class="btn-label">{{ t.btn_start }}</span>
           <span class="btn-busy"><span class="spinner" aria-hidden="true"></span> {{ t.status_investigating }}</span>
         </button>
+        <button id="btn-demo" type="button" class="btn" onclick="showDemo()">{{ t.demo_button }}</button>
         <p class="form-summary" id="form-summary">{{ t.form_summary_default }}</p>
         <p class="form-legal">{{ t.authorized_use }}</p>
       </div>
@@ -385,21 +406,24 @@
     <main class="main-area">
       <!-- Current run: who, how far along, and what you can do with it -->
       <div id="run-bar" class="run-bar" hidden>
-        <h2 id="run-title" class="run-title" dir="auto"></h2>
+        <h2 id="run-title" class="run-title" dir="auto" tabindex="-1"></h2>
         <span id="step-counter" class="run-step"></span>
         <div class="run-actions">
-          <button id="btn-cancel" onclick="cancelInvestigation()" class="btn btn-danger" style="display:none">
+          <button id="btn-reconnect" onclick="reconnectInvestigation()" class="btn" hidden>
+            <i class="fa-solid fa-rotate" aria-hidden="true"></i> {{ t.btn_reconnect }}
+          </button>
+          <button id="btn-cancel" onclick="cancelInvestigation()" class="btn btn-danger" hidden>
             <i class="fa-solid fa-stop" aria-hidden="true"></i> {{ t.btn_cancel }}
           </button>
-          <button id="btn-download-pdf" onclick="downloadArtefact('pdf')" class="btn" style="display:none">
-            <i class="fa-solid fa-download" aria-hidden="true"></i> PDF
-          </button>
-          <button id="btn-download-canvas" onclick="downloadArtefact('canvas')" class="btn" style="display:none">
-            <i class="fa-solid fa-download" aria-hidden="true"></i> Canvas
-          </button>
+          {% for type, label in [('html', t.download_html), ('pdf', t.download_pdf), ('canvas', t.download_canvas)] %}
+          <a id="btn-download-{{ type }}" class="btn" download hidden>
+            <i class="fa-solid fa-download" aria-hidden="true"></i> {{ label }}
+          </a>
+          {% endfor %}
         </div>
       </div>
-      <div class="progress"><div id="progress-bar" class="progress-bar"></div></div>
+      <div class="progress" aria-hidden="true"><div id="progress-bar" class="progress-bar"></div></div>
+      <div id="run-message" class="run-message" role="status"></div>
       <div id="run-error" class="run-error" role="alert"></div>
       <nav class="view-tabs" role="tablist" aria-label="{{ t.aria_views }}">
         <button class="view-tab is-active" id="tab-graph" data-view="graph" role="tab" aria-selected="true" aria-controls="graph-container"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i> {{ t.tab_graph }}</button>
@@ -409,7 +433,7 @@
       </nav>
 
       <!-- Console -->
-      <div id="view-console" class="view-panel" role="tabpanel" aria-labelledby="tab-console" style="display:none">
+      <div id="view-console" class="view-panel" role="tabpanel" aria-labelledby="tab-console" tabindex="0" hidden>
         <div class="console-label">{{ t.console_reasoning }}</div>
         <div id="terminal-logs" role="log" aria-live="polite" dir="auto">
           <div class="log-muted">{{ t.console_ready }}</div>
@@ -417,7 +441,7 @@
       </div>
 
       <!-- Report -->
-      <div id="report-panel" class="view-panel" role="tabpanel" aria-labelledby="tab-report" tabindex="0" style="display:none">
+      <div id="report-panel" class="view-panel" role="tabpanel" aria-labelledby="tab-report" tabindex="0" hidden>
         <p id="report-empty" class="panel-empty">{{ t.report_empty }}</p>
         <div id="report-body" class="report-body" hidden>
           <div class="report-header">
@@ -429,38 +453,50 @@
         </div>
       </div>
 
-      <!-- Graph SVG -->
-      <div id="graph-svg-container" class="view-panel" role="tabpanel" aria-labelledby="tab-graph" style="display:none">
-        <div class="svg-controls" dir="ltr">
-          <button class="btn" onclick="zoomGraph(1.25)" aria-label="{{ t.graph_zoom_in }}"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
-          <button class="btn" onclick="zoomGraph(0.8)" aria-label="{{ t.graph_zoom_out }}"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
-          <button class="btn" onclick="fitGraph()" aria-label="{{ t.graph_fit }}"><i class="fa-solid fa-expand" aria-hidden="true"></i></button>
+      <!-- Graph -->
+      <div id="graph-container" class="view-panel" role="tabpanel" aria-labelledby="tab-graph" tabindex="0">
+        <div id="graph-svg-container" hidden>
+          <div class="svg-controls" dir="ltr">
+            <button class="btn" onclick="zoomGraph(1.25)" aria-label="{{ t.graph_zoom_in }}" title="{{ t.graph_zoom_in }}"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+            <button class="btn" onclick="zoomGraph(0.8)" aria-label="{{ t.graph_zoom_out }}" title="{{ t.graph_zoom_out }}"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+            <button class="btn" onclick="fitGraph()" aria-label="{{ t.graph_fit }}" title="{{ t.graph_fit }}"><i class="fa-solid fa-expand" aria-hidden="true"></i></button>
+          </div>
+          <div id="svg-stage" class="svg-stage" tabindex="0" dir="ltr" aria-label="{{ t.graph_stage_hint }}">
+            <div id="graph-svg-holder"></div>
+          </div>
         </div>
-        <div id="svg-stage" class="svg-stage" tabindex="0" dir="ltr" aria-label="{{ t.graph_stage_hint }}">
-          <div id="graph-svg-holder"></div>
+        <div id="graph-live">
+          <!-- vis-network empties its container, so it gets one of its own -->
+          <div id="graph-canvas" aria-hidden="true"></div>
+          <div id="graph-counter" class="graph-stats" hidden>
+            {{ t.graph_nodes }}: <span id="node-count" class="val">0</span> · {{ t.graph_edges }}: <span id="edge-count" class="val">0</span>
+          </div>
+          <div id="empty-state" class="empty-state">
+            <p class="empty-desc">{{ t.empty_desc }}</p>
+          </div>
         </div>
+        <details id="graph-text" class="graph-text" hidden>
+          <summary id="graph-text-label">{{ t.graph_text }}</summary>
+          <div class="graph-text-content" role="region" aria-labelledby="graph-text-label" tabindex="0">
+            <h3>{{ t.graph_entities_heading }}</h3>
+            <ul id="graph-entities"></ul>
+            <h3 id="graph-relationships-heading">{{ t.graph_relationships_heading }}</h3>
+            <p id="graph-no-relationships">{{ t.graph_no_relationships }}</p>
+            <table id="graph-relationship-table" aria-labelledby="graph-relationships-heading" hidden>
+              <thead><tr>
+                <th scope="col">{{ t.graph_source }}</th>
+                <th scope="col">{{ t.graph_relation }}</th>
+                <th scope="col">{{ t.graph_target }}</th>
+              </tr></thead>
+              <tbody id="graph-relationships"></tbody>
+            </table>
+          </div>
+        </details>
       </div>
 
       <!-- Timeline -->
-      <div id="timeline-container" class="view-panel" role="tabpanel" aria-labelledby="tab-timeline" tabindex="0" style="display:none">
+      <div id="timeline-container" class="view-panel" role="tabpanel" aria-labelledby="tab-timeline" tabindex="0" hidden>
         <div id="timeline-steps"><p class="panel-empty">{{ t.timeline_empty }}</p></div>
-      </div>
-
-      <!-- Graph (vis.js) -->
-      <div id="graph-container" class="view-panel" role="tabpanel" aria-labelledby="tab-graph" style="overflow:hidden">
-        <!-- vis-network empties its container, so it gets one of its own -->
-        <div id="graph-canvas"></div>
-        <div id="graph-counter" class="graph-stats" style="display:none">
-          {{ t.graph_nodes }}: <span id="node-count" class="val">0</span> · {{ t.graph_edges }}: <span id="edge-count" class="val">0</span>
-        </div>
-        <div id="empty-state" class="empty-state">
-          <p class="empty-desc">{{ t.empty_desc }}</p>
-          <ol class="empty-steps">
-            <li class="empty-step"><span class="step-dot" aria-hidden="true">1</span> {{ t.empty_step1 }}</li>
-            <li class="empty-step"><span class="step-dot" aria-hidden="true">2</span> {{ t.empty_step2 }}</li>
-            <li class="empty-step"><span class="step-dot" aria-hidden="true">3</span> {{ t.empty_step3 }}</li>
-          </ol>
-        </div>
       </div>
     </main>
   </div>
@@ -472,8 +508,10 @@
     const T = {{ t | tojson }};
     let network = null, nodes = new vis.DataSet([]), edges = new vis.DataSet([]);
     const AI_KEY_CONFIGURED = {{ ai_key_configured | tojson }};
-    const CONFIGURED_PROVIDER = {{ ai_provider | tojson }};
-    let currentInvId = null, lastInvId = null, ws = null, currentView = 'graph';
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const artifacts = ['html', 'pdf', 'canvas'];
+    let currentInvId = null, ws = null, currentView = 'graph';
+    let runBusy = false, runLanguage = '', eventsSeen = 0;
 
     document.addEventListener('DOMContentLoaded', () => {
       const tabs = [...document.querySelectorAll('.view-tab')];
@@ -481,31 +519,54 @@
         t.addEventListener('click', () => switchView(t.dataset.view));
         t.addEventListener('keydown', e => {
           const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-          if (!step) return;
+          const direction = document.dir === 'rtl' ? -1 : 1;
+          const index = { Home: 0, End: tabs.length - 1 }[e.key]
+            ?? (step ? (i + step * direction + tabs.length) % tabs.length : null);
+          if (index === null) return;
           e.preventDefault();
-          const direction = document.dir === 'rtl' ? -step : step;
-          const next = tabs[(i + direction + tabs.length) % tabs.length];
-          switchView(next.dataset.view); next.focus();
+          const next = tabs[index];
+          switchView(next.dataset.view);
+          next.focus();
         });
       });
       initGraphStage();
+      reducedMotion.addEventListener('change', () => {
+        if (network) {
+          network.setOptions(liveGraphMotion());
+          fitLiveGraph();
+        }
+      });
+      document.getElementById('graph-text').addEventListener('toggle', updateGraphText);
       restoreForm();
-      document.getElementById('vector-form').addEventListener('input', saveForm);
-      document.getElementById('vector-form').addEventListener('change', saveForm);
-      ['usernames-input','emails-input','phones-input','max-steps-input'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.addEventListener('input', updateFormSummary);
+      const form = document.getElementById('vector-form');
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        launchInvestigation();
       });
-      document.getElementById('vector-form').addEventListener('keydown', e => {
-        if (e.key === 'Enter' && e.target.matches('input:not([type="checkbox"])')) launchInvestigation();
+      form.addEventListener('input', () => {
+        setFormError('');
+        saveForm();
+        updateVecCounts();
       });
-      document.getElementById('target-input').addEventListener('input', e => { e.target.removeAttribute('aria-invalid'); setFormError(''); });
-      document.getElementById('phones-input').addEventListener('input', e => { e.target.removeAttribute('aria-invalid'); setFormError(''); });
-      updateFormSummary();
+      for (const id of ['mode-select', 'ai-provider-select']) {
+        document.getElementById(id).addEventListener('change', () => {
+          document.getElementById('api-key-status').textContent = '';
+          updateModeUI();
+        });
+      }
       updateModeUI();
       updateVecCounts();
       resumeInvestigation();
     });
+
+    function liveGraphMotion() {
+      const reduce = reducedMotion.matches;
+      return {
+        physics: { enabled: !reduce, forceAtlas2Based: { gravitationalConstant: -90, centralGravity: 0.015, springLength: 140 } },
+        layout: { hierarchical: { enabled: reduce } },
+        edges: { smooth: reduce ? false : { type: 'continuous' } },
+      };
+    }
 
     function initNetwork() {
       const container = document.getElementById('graph-canvas');
@@ -523,46 +584,71 @@
         },
         nodes: { shape: 'box', margin: 10, borderWidth: 1.5, shapeProperties: { borderRadius: 8 } },
         edges: { font: { color: '#5c6777', size: 9, align: 'top', background: 'rgba(12,15,18,0.9)' }, arrows: { to: { scaleFactor: 0.7 } }, color: { color: 'rgba(45,212,191,0.2)', highlight: '#2dd4bf' }, smooth: { type: 'continuous' } },
-        physics: { forceAtlas2Based: { gravitationalConstant: -90, centralGravity: 0.015, springLength: 140 } },
         interaction: { hover: true, zoomView: true, dragView: true }
       };
+      const motion = liveGraphMotion();
+      options.edges.smooth = motion.edges.smooth;
+      options.physics = motion.physics;
+      options.layout = motion.layout;
       network = new vis.Network(container, { nodes, edges }, options);
       network.on('stabilized', fitLiveGraph);
     }
 
     // vis-network measures zero while hidden, so it can only be framed when its tab is open.
     function fitLiveGraph() {
-      if (!network || currentView !== 'graph' || hasSvgGraph) return;
-      network.fit({ animation: { duration: 400, easingFunction: 'easeInOutQuad' } });
+      if (!network || currentView !== 'graph' || hasSvgGraph || !network.body.container.clientHeight || !nodes.length) return;
+      network.fit({ animation: reducedMotion.matches ? false : { duration: 400, easingFunction: 'easeInOutQuad' } });
+    }
+
+    const fields = id => document.getElementById(id).value.split(',').map(s => s.trim()).filter(Boolean);
+    const providerSelection = () => document.getElementById('ai-provider-select').selectedOptions[0];
+    function needsKey() {
+      const option = providerSelection();
+      return option && option.value !== 'ollama' && !option.dataset.keyConfigured
+        && !(AI_KEY_CONFIGURED && option.value === document.getElementById('ai-provider-select').dataset.configuredProvider);
     }
 
     async function launchInvestigation() {
-      if (currentInvId || document.getElementById('btn-start').classList.contains('is-loading')) return;
-      const target = document.getElementById('target-input').value.trim();
-      const phonesRaw = document.getElementById('phones-input').value.trim();
-      const isPhoneMode = document.getElementById('mode-select').value === 'phone';
-      if (!target || (isPhoneMode && !phonesRaw)) {
-        setFormError(!target ? T.err_target_required : T.err_phone_required);
-        const invalid = document.getElementById(!target ? 'target-input' : 'phones-input');
-        invalid.setAttribute('aria-invalid', 'true'); invalid.focus();
+      if (currentInvId || runBusy) return;
+      const usernames = fields('usernames-input');
+      const emails = fields('emails-input');
+      const phones = fields('phones-input');
+      const anchors = fields('anchors-input');
+      const mode = document.getElementById('mode-select').value;
+      const target = (document.getElementById('target-input').value.trim()
+        || (mode === 'phone' ? phones[0] : usernames[0] || emails[0] || phones[0] || anchors[0]) || '').slice(0, 200);
+      if (mode === 'phone' && !phones.length) {
+        setFormError(T.err_phone_required);
+        document.getElementById('phones-input').focus();
+        return;
+      }
+      if (!target || (mode === 'agent' && ![...usernames, ...emails, ...phones, ...anchors].length)) {
+        setFormError(T.err_identifier_required);
+        document.getElementById('usernames-input').focus();
+        return;
+      }
+      if (mode === 'agent' && needsKey()) {
+        setFormError(T.warn_no_api_key);
+        document.getElementById(providerSelection().hasAttribute('data-custom') ? 'ai-provider-select' : 'api-key-input').focus();
         return;
       }
       setFormError('');
-      const usernames = document.getElementById('usernames-input').value.split(',').map(s=>s.trim()).filter(Boolean);
-      const emails = document.getElementById('emails-input').value.split(',').map(s=>s.trim()).filter(Boolean);
-      const phones = document.getElementById('phones-input').value.split(',').map(s=>s.trim()).filter(Boolean);
-      const anchors = document.getElementById('anchors-input').value.split(',').map(s=>s.trim()).filter(Boolean);
-      const mode = document.getElementById('mode-select').value;
-      const aiProvider = document.getElementById('ai-provider-select').value;
+      const option = providerSelection();
+      const aiProvider = mode === 'agent' && option && !option.hasAttribute('data-custom') ? option.value : null;
       const lang = document.getElementById('lang-select').value;
       const maxSteps = parseInt(document.getElementById('max-steps-input').value) || 6;
       const enableBreachCheck = document.getElementById('breach-check-input').checked;
 
       if (ws) { ws.onclose = null; ws.close(); ws = null; }
+      runBusy = true;
+      runLanguage = lang;
+      eventsSeen = 0;
+      finalGraph = null;
+      updateGraphText();
       nodes.clear(); edges.clear(); updateCounters();
       setProgress(0); document.getElementById('step-counter').innerText = '';
       document.getElementById('terminal-logs').innerHTML = '';
-      hide('btn-download-pdf'); hide('btn-download-canvas');
+      artifacts.forEach(type => hide('btn-download-' + type));
       resetReport(); showRunBar(target);
       document.getElementById('timeline-steps').replaceChildren(panelEmpty(T.timeline_empty));
       document.getElementById('graph-svg-holder').innerHTML = '';
@@ -571,8 +657,10 @@
       setRunError('');
       const btn = document.getElementById('btn-start'); if (btn) btn.classList.add('is-loading');
       if (!network) initNetwork();
+      const focusInForm = document.getElementById('control-panel').contains(document.activeElement);
       setFormCollapsed(true);
       switchView('console');
+      if (focusInForm && matchMedia('(max-width: 1024px)').matches) document.getElementById('run-title').focus();
 
       try {
         const resp = await fetch('/api/investigate', {
@@ -583,24 +671,43 @@
         if (!resp.ok) throw new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail));
         currentInvId = data.investigation_id;
         storeSession('osint-d2-run', currentInvId);
+        storeSession('osint-d2-run-target', target);
+        storeSession('osint-d2-run-language', lang);
         show('btn-cancel');
         connectWebSocket(currentInvId);
       } catch (err) {
         logToTerminal(`[ERROR] ${T.js_api_error}: ${err.message || err}`);
         finishInvestigation('failed');
+        setFormError(T.js_api_error + ': ' + (err.message || err));
+        setFormCollapsed(false);
       }
     }
 
-    function show(id) { const e = document.getElementById(id); if (e) e.style.display = ''; }
-    function hide(id) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
+    function show(id) { const e = document.getElementById(id); if (e) { e.hidden = false; e.style.display = ''; } }
+    function hide(id) { const e = document.getElementById(id); if (e) e.hidden = true; }
 
     function connectWebSocket(invId) {
       const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-      ws = new WebSocket(`${protocol}//${location.host}/ws/${invId}`);
-      ws.onmessage = (event) => {
+      const socket = new WebSocket(`${protocol}//${location.host}/ws/${invId}`);
+      ws = socket;
+      let replayRemaining = eventsSeen;
+      socket.onopen = () => {
+        if (socket !== ws) return;
+        hide('btn-reconnect');
+        setRunError('');
+        setStatus('badge-active', T.status_investigating);
+      };
+      socket.onmessage = (event) => {
+        if (socket !== ws) return;
         const msg = JSON.parse(event.data);
-        if (msg.type === 'error') { forgetInvestigation(); }
-        else if (msg.type === 'log') { logToTerminal(msg.data); }
+        if (msg.type === 'error') {
+          forgetInvestigation();
+          setFormError(T.err_session_missing);
+          return;
+        }
+        if (replayRemaining > 0) { replayRemaining--; return; }
+        eventsSeen++;
+        if (msg.type === 'log') { logToTerminal(msg.data); }
         else if (msg.type === 'graph_svg') {
           const holder = document.getElementById('graph-svg-holder');
           if (holder && msg.data.svg) {
@@ -614,6 +721,8 @@
             graphNeedsFit = true;
             showGraphSvg();
           }
+          finalGraph = msg.data;
+          updateGraphText();
           logToTerminal('[GRAPH] ' + msg.data.nodes + ' ' + T.js_graph_entities + ', ' + msg.data.edges + ' ' + T.js_graph_relations + ', ' + msg.data.vectors + ' ' + T.js_graph_vectors + '.');
         } else if (msg.type === 'timeline') { renderTimeline(msg.data); }
         else if (msg.type === 'node_add') {
@@ -621,18 +730,30 @@
         } else if (msg.type === 'edge_add') {
           edges.add(msg.data); updateCounters(); fitLiveGraph();
         } else if (msg.type === 'phone_data') {
-          logToTerminal(`[TELECOM] ${T.js_telecom_carrier}: ${msg.data.carrier} | ${T.js_telecom_country}: ${msg.data.country} | ${T.js_telecom_whatsapp}: ${msg.data.whatsapp ? T.js_telecom_yes : T.js_telecom_no}`);
+          const whatsapp = msg.data.whatsapp === true ? T.js_telecom_yes : msg.data.whatsapp === false ? T.js_telecom_no : T.js_telecom_unknown;
+          logToTerminal(`[TELECOM] ${msg.data.e164 || ''} | ${T.js_telecom_carrier}: ${msg.data.carrier || '—'} | ${T.js_telecom_country}: ${msg.data.country || '—'} | ${T.js_telecom_whatsapp}: ${whatsapp}`);
         } else if (msg.type === 'report_done') { showReport(msg.data); }
         else if (msg.type === 'progress') { setProgress(msg.data.step / msg.data.max_steps); document.getElementById('step-counter').innerText = `${T.console_step} ${msg.data.step} / ${msg.data.max_steps}`; }
-        else if (msg.type === 'artifact') { show('btn-download-' + msg.data); }
+        else if (msg.type === 'artifact' && artifacts.includes(msg.data)) {
+          const id = 'btn-download-' + msg.data;
+          document.getElementById(id).href = `/api/download/${encodeURIComponent(invId)}/${msg.data}`;
+          show(id);
+        }
         else if (msg.type === 'status') { finishInvestigation(msg.data); }
       };
-      ws.onclose = () => {
-        if (currentInvId) {
-          logToTerminal('[ERROR] ' + T.js_ws_lost);
-          finishInvestigation('failed');
+      socket.onclose = () => {
+        if (socket === ws && currentInvId) {
+          setStatus('badge-warn', T.status_disconnected);
+          setRunError(T.js_ws_lost);
+          show('btn-reconnect');
         }
       };
+    }
+
+    function reconnectInvestigation() {
+      if (!currentInvId) return;
+      hide('btn-reconnect');
+      connectWebSocket(currentInvId);
     }
 
     const STATUS_VIEW = {
@@ -645,11 +766,15 @@
     function finishInvestigation(status) {
       const view = STATUS_VIEW[status];
       if (!view) return;
+      const focus = document.activeElement;
       setStatus(view[0], view[1]());
       setProgress(status === 'completed' || status === 'partial' ? 1 : 0);
       document.getElementById('step-counter').textContent = '';
       hide('btn-cancel');
-      lastInvId = currentInvId; currentInvId = null;
+      hide('btn-reconnect');
+      currentInvId = null;
+      runBusy = false;
+      if (ws) { ws.close(); ws = null; }
       const btn = document.getElementById('btn-start'); if (btn) btn.classList.remove('is-loading');
       if (status === 'failed') {
         setRunError(lastError || T.status_failed);
@@ -657,6 +782,18 @@
         switchView('console');
       } else if (hasReport) switchView('report');
       else if (hasSvgGraph) switchView('graph');
+      if (focus && !focus.getClientRects().length) document.getElementById('tab-' + currentView).focus();
+    }
+
+    function showDemo() {
+      if (runBusy || currentInvId) return;
+      artifacts.forEach(type => hide('btn-download-' + type));
+      showRunBar(T.demo_button);
+      setStatus('badge-ok', T.demo_button);
+      showReport({summary: T.demo_summary, highlights: [], language: document.documentElement.lang});
+      setFormCollapsed(true);
+      switchView('report');
+      document.getElementById('tab-report').focus();
     }
 
     let lastError = '';
@@ -732,9 +869,11 @@
       const id = readSession('osint-d2-run');
       if (!id) return;
       currentInvId = id;
+      runBusy = true;
+      runLanguage = readSession('osint-d2-run-language') || '';
       setStatus('badge-active', T.status_investigating);
       hide('empty-state'); initNetwork();
-      showRunBar(document.getElementById('target-input').value.trim());
+      showRunBar(readSession('osint-d2-run-target') || document.getElementById('target-input').value.trim());
       document.getElementById('terminal-logs').replaceChildren();
       document.getElementById('btn-start').classList.add('is-loading');
       show('btn-cancel'); setFormCollapsed(true);
@@ -743,10 +882,12 @@
     function forgetInvestigation() {
       storeSession('osint-d2-run', null);
       currentInvId = null;
+      runBusy = false;
+      if (ws) { ws.close(); ws = null; }
       setStatus('badge-ok', T.status_ready);
       show('empty-state');
       document.getElementById('run-bar').hidden = true;
-      hide('btn-cancel'); setFormCollapsed(false);
+      hide('btn-cancel'); hide('btn-reconnect'); setFormCollapsed(false);
       document.getElementById('btn-start').classList.remove('is-loading');
     }
 
@@ -835,10 +976,12 @@
 
     function updateModeUI() {
       const isAgent = document.getElementById('mode-select').value === 'agent';
-      const provider = document.getElementById('ai-provider-select');
       ['ai-provider-select', 'max-steps-input', 'breach-check-input', 'sensitive-inferences-input'].forEach(id => { document.getElementById(id).disabled = !isAgent; });
+      document.getElementById('agent-options').hidden = !isAgent;
+      document.getElementById('phone-required-hint').hidden = isAgent;
+      document.getElementById('api-key-notice').hidden = !isAgent || !needsKey();
+      document.getElementById('api-key-form').hidden = Boolean(providerSelection()?.hasAttribute('data-custom'));
       updateFormSummary();
-      document.getElementById('api-key-notice').style.display = isAgent && provider.value !== 'ollama' && !(AI_KEY_CONFIGURED && provider.value === CONFIGURED_PROVIDER) ? 'flex' : 'none';
     }
 
     const KIND_STYLE = { Platform:['#818cf8',T.kind_platform], Phone:['#4ade80',T.kind_phone], Email:['#fbbf24',T.kind_email], Identity:['#fb923c',T.kind_identity], Finding:['#38bdf8',T.kind_finding], Breach:['#ef4444',T.kind_breach] };
@@ -889,21 +1032,23 @@
         t.setAttribute('aria-selected', String(on));
         t.tabIndex = on ? 0 : -1;
       });
-      document.getElementById('tab-graph').setAttribute('aria-controls', hasSvgGraph ? 'graph-svg-container' : 'graph-container');
       document.getElementById('graph-counter').style.display = view === 'graph' && !hasSvgGraph && nodes.length ? '' : 'none';
-      document.querySelectorAll('.view-panel').forEach(p => p.style.display = 'none');
+      document.querySelectorAll('.view-panel').forEach(p => { p.hidden = true; });
       if (view === 'graph') {
+        show('graph-container');
         if (hasSvgGraph) {
-          document.getElementById('graph-svg-container').style.display = 'flex';
+          hide('graph-live');
+          show('graph-svg-container');
           // The graph can only be measured once it is visible.
           if (graphNeedsFit) { fitGraph(true); graphNeedsFit = false; }
         } else {
-          const el = document.getElementById('graph-container'); if(el) el.style.display='';
+          hide('graph-svg-container');
+          show('graph-live');
           if (network) { network.setSize('100%', '100%'); network.redraw(); network.fit(); }
         }
       } else {
         const map = { report:['report-panel'], timeline:['timeline-container'], console:['view-console'] };
-        (map[view]||[]).forEach(id => { const el=document.getElementById(id); if(el) el.style.display='flex'; });
+        (map[view] || []).forEach(show);
       }
       currentView=view;
     }
@@ -925,16 +1070,33 @@
         : `${T.label_phones}: ${fieldCount('phones-input')} · ${T.mode_telecom}`;
     }
     function toggleForm(){setFormCollapsed(!document.getElementById('control-panel').classList.contains('is-collapsed'));}
-    async function cancelInvestigation(){if(!currentInvId)return;logToTerminal('[CANCEL] '+T.js_cancel_stopping);try{await fetch(`/api/cancel/${currentInvId}`,{method:'POST'});}catch(e){logToTerminal('[ERROR] '+e.message);}}
+    async function cancelInvestigation() {
+      if (!currentInvId) return;
+      const id = currentInvId;
+      logToTerminal('[CANCEL] ' + T.js_cancel_stopping);
+      try {
+        const response = await fetch(`/api/cancel/${encodeURIComponent(id)}`, {method:'POST'});
+        if (response.status === 404) { forgetInvestigation(); setFormError(T.err_session_missing); return; }
+        if (!response.ok) throw new Error(T.status_failed);
+        const {status} = await response.json();
+        if (currentInvId === id && status === 'cancelled') finishInvestigation(status);
+      } catch (error) { setRunError(error.message); }
+    }
     // Results arrive one by one: the view changes only when the run ends, or if the user is already on it.
     function showGraphSvg(){ hasSvgGraph = true; if (currentView === 'graph') switchView('graph'); }
     function showRunBar(target){ document.getElementById('run-title').textContent = target; document.getElementById('run-bar').hidden = false; }
     function logToTerminal(text){const logs=document.getElementById('terminal-logs');const row=document.createElement('div');row.dir='auto';if(text.includes('[STEP'))row.className='log-step';else if(text.includes('[ERROR]')){row.className='log-error';lastError=text;}else if(text.includes('[WARN]')||text.includes('[AVISO]')||text.includes('[ВНИМАНИЕ]')||text.includes('[تنبيه]'))row.className='log-warn';row.innerText=text;logs.appendChild(row);logs.scrollTop=logs.scrollHeight;}
     function updateCounters(){const nc=document.getElementById('node-count'),ec=document.getElementById('edge-count');if(nc)nc.innerText=nodes.length;if(ec)ec.innerText=edges.length;}
     function showReport(rep){
+      const body = document.getElementById('report-body');
+      body.lang = rep.language || runLanguage || document.documentElement.lang;
+      body.dir = body.lang === 'ar' ? 'rtl' : 'ltr';
       const conf = document.getElementById('report-confidence');
-      conf.innerText = confidenceText(rep.confidence);
-      conf.className = 'report-conf conf-' + confidenceLevel(rep.confidence);
+      conf.hidden = rep.confidence == null;
+      if (!conf.hidden) {
+        conf.innerText = confidenceText(rep.confidence);
+        conf.className = 'report-conf conf-' + confidenceLevel(rep.confidence);
+      }
       const h = document.getElementById('report-highlights');
       h.replaceChildren(...(rep.highlights||[]).map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
       document.getElementById('report-summary').innerHTML = DOMPurify.sanitize(rep.summary_html || esc(rep.summary));
@@ -942,12 +1104,33 @@
       document.getElementById('report-body').hidden = false;
       hasReport = true;
     }
+
+    let finalGraph = null;
+    function updateGraphText() {
+      document.getElementById('graph-text').hidden = !finalGraph;
+      const rows = document.getElementById('graph-relationships');
+      rows.replaceChildren();
+      const relationships = finalGraph?.relationships || [];
+      const entities = finalGraph?.entities || [];
+      const labels = new Map(entities.map(item => [item.id, item.label]));
+      const list = document.getElementById('graph-entities');
+      if (list) list.replaceChildren(...entities.map(item => {
+        const li = document.createElement('li'); li.textContent = item.label; return li;
+      }));
+      for (const edge of relationships) {
+        const row = rows.insertRow();
+        for (const value of [labels.get(edge.source) || edge.source, edge.label, labels.get(edge.target) || edge.target]) {
+          const cell = row.insertCell(); cell.dir = 'auto'; cell.textContent = value;
+        }
+      }
+      document.getElementById('graph-relationship-table').hidden = !relationships.length;
+      document.getElementById('graph-no-relationships').hidden = !!relationships.length;
+    }
     function resetReport(){
       hasReport = false;
       document.getElementById('report-empty').hidden = false;
       document.getElementById('report-body').hidden = true;
     }
-    function downloadArtefact(type){const id=currentInvId||lastInvId;if(!id)return;window.open(`/api/download/${id}/${type}`,'_blank');}
   </script>
 </body>
 </html>

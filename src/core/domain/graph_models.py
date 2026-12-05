@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+from html import escape
 from typing import Any, Literal
+from jinja2.utils import htmlsafe_json_dumps
 from pydantic import BaseModel, Field
 
 
@@ -101,15 +103,18 @@ class GraphExportModel(BaseModel):
 
         return {"nodes": canvas_nodes, "edges": canvas_edges}
 
-    def to_interactive_html(self, title: str = "OSINT Intelligence Graph") -> str:
+    def to_interactive_html(self, title: str = "OSINT Intelligence Graph", *, vis_script: str | None = None) -> str:
         """Generates a standalone, dark-themed interactive HTML graph (Palantir/Maltego style).
 
         Uses a hierarchical radial layout (not chaotic force physics) so the
         target sits center, verified assets orbit close, and platforms fan out.
         Labels are short and information-dense.
         """
-        import json
-
+        title = escape(title)
+        library = (
+            f"<script>{vis_script}</script>" if vis_script is not None
+            else '<script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>'
+        )
         nodes_data = []
         edges_data = []
 
@@ -176,7 +181,7 @@ class GraphExportModel(BaseModel):
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>{title}</title>
-  <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+  {library}
   <style>
     body, html {{ width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background: #0a0d14; font-family: -apple-system, BlinkMacSystemFont, sans-serif; color: #fff; }}
     #header {{ position: absolute; top: 14px; left: 14px; z-index: 10; background: rgba(16, 22, 34, 0.9); backdrop-filter: blur(10px); padding: 12px 18px; border-radius: 12px; border: 1px solid #1e293b; }}
@@ -210,8 +215,13 @@ class GraphExportModel(BaseModel):
   </div>
   <div id="network"></div>
   <script>
-    var nodes = new vis.DataSet({json.dumps(nodes_data, ensure_ascii=False)});
-    var edges = new vis.DataSet({json.dumps(edges_data, ensure_ascii=False)});
+    var nodes = new vis.DataSet({htmlsafe_json_dumps(nodes_data, ensure_ascii=False)}.map(node => {{
+      const tooltip = document.createElement('div');
+      tooltip.style.whiteSpace = 'pre-wrap';
+      tooltip.textContent = node.title;
+      return {{ ...node, title: tooltip }};
+    }}));
+    var edges = new vis.DataSet({htmlsafe_json_dumps(edges_data, ensure_ascii=False)});
     var container = document.getElementById('network');
 
     var options = {{
@@ -233,7 +243,7 @@ class GraphExportModel(BaseModel):
         shape: 'box',
         margin: {{ top: 10, bottom: 10, left: 14, right: 14 }},
         borderWidth: 2,
-        font: {{ color: '#e2e8f0', size: 13, face: '-apple-system, sans-serif', multi: 'html' }},
+        font: {{ color: '#e2e8f0', size: 13, face: '-apple-system, sans-serif' }},
         shadow: {{ enabled: true, color: 'rgba(0,0,0,0.5)', size: 12, x: 0, y: 4 }},
         widthConstraint: {{ maximum: 190 }}
       }},

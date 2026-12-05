@@ -47,7 +47,7 @@ except Exception:  # pragma: no cover
 
 from core.config import AppSettings  # noqa: E402
 from core.domain.language import Language  # noqa: E402
-from core.services.report_scope import SCOPE_RESTRICTION, strip_sensitive_sections
+from core.services.report_scope import SCOPE_RESTRICTION, restricted_summary
 from core.domain.models import AnalysisReport, PersonEntity  # noqa: E402
 
 logger = logging.getLogger(__name__)
@@ -726,8 +726,12 @@ async def analyze_person(
     settings = settings or AppSettings()
     report = await _analyze_person(person=person, language=language, settings=settings)
     if not settings.sensitive_inferences:
-        # raw guarda la respuesta original del modelo, con lo que se acaba de quitar.
-        report.summary = strip_sensitive_sections(report.summary) or report.summary
+        summary = restricted_summary(report.summary)
+        if not summary:
+            report = _heuristic_analysis(person=person, language=language, reason="out_of_scope_report")
+            summary = restricted_summary(report.summary)
+        report.summary = summary
+        report.highlights = []
         report.raw = {key: value for key, value in report.raw.items() if key == "reason"}
     return report
 

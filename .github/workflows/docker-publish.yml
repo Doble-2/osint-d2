@@ -50,6 +50,7 @@ jobs:
             sleep 2
           done
           curl -sf http://localhost:8000/ > /dev/null || (echo "::error::Dashboard not responding" && docker logs smoke && exit 1)
+          docker exec smoke python -c "from tempfile import TemporaryFile; TemporaryFile(dir='/app/reports').close()"
           docker exec smoke python -c "from playwright.sync_api import sync_playwright as s; p = s().start(); b = p.chromium.launch(); b.close(); p.stop()"
           docker rm -f smoke
 

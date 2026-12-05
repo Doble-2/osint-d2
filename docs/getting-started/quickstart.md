@@ -5,12 +5,12 @@ This tutorial takes you from installation to your first result, then to an AI-as
 !!! warning "Before you start"
     Only investigate where you have a lawful basis and, where required, authorization. Practice on a username of your own. See [Security & Responsible Use](../guides/security.md).
 
-This guide assumes a [Poetry installation](installation.md). With Docker, replace `poetry run` with `docker compose exec osint-d2`.
+Use these commands after a [pipx or pip installation](installation.md). With Poetry, prefix each command with `poetry run`. With Docker, go to the directory with `docker-compose.yml` and prefix the command with `docker compose exec osint-d2`. With a downloaded binary, replace `osint-d2` with `./osint-d2` on macOS or Linux, or `.\osint-d2.exe` in PowerShell, from the extracted directory.
 
 ## 1. Check your setup
 
 ```bash
-poetry run osint-d2 doctor run
+osint-d2 doctor run
 ```
 
 The table shows what works, and what to do about anything that doesn't. A missing AI key is fine for now.
@@ -18,7 +18,7 @@ The table shows what works, and what to do about anything that doesn't. A missin
 ## 2. Run your first scan
 
 ```bash
-poetry run osint-d2 scan your-username
+osint-d2 scan your-username
 ```
 
 You get a table with one row per source: `Exists` says whether the profile was found. Expect some false positives, because other people may use the same handle.
@@ -31,16 +31,16 @@ You get a table with one row per source: `Exists` says whether the profile was f
 Tell OSINT-D2 which account you know is yours. Profiles that contradict it are discarded:
 
 ```bash
-poetry run osint-d2 scan your-username --trust github:your-username
+osint-d2 scan your-username --trust github:your-username
 ```
 
 ## 4. Save the results
 
 ```bash
-poetry run osint-d2 hunt -u your-username --export-json --export-pdf
+osint-d2 hunt -u your-username --export-json --export-pdf
 ```
 
-Files are saved to `reports/` in the current directory. They contain personal data, so store and delete them with care.
+Files are saved in a separate case folder under `reports/osint-d2/`. The terminal shows their exact paths. Retention and `purge` apply to these managed cases. Earlier exports stay where they were and can be reviewed and removed manually.
 
 <div class="os-screenshot" markdown>
 
@@ -61,7 +61,7 @@ OSINT_D2_AI_API_KEY=sk-your-key
 Then run:
 
 ```bash
-poetry run osint-d2 agent your-username --trust github:your-username --max-steps 6
+osint-d2 agent your-username --trust github:your-username --max-steps 6
 ```
 
 Each tool call appears as it runs, followed by the report. Treat the report as a set of leads to verify. See [Agent Mode](../guides/agent-mode.md).
@@ -69,10 +69,10 @@ Each tool call appears as it runs, followed by the report. Treat the report as a
 ## 6. Try the dashboard
 
 ```bash
-poetry run osint-d2 serve
+osint-d2 serve
 ```
 
-Open <http://127.0.0.1:8000>. See the [Web Dashboard guide](../guides/web-dashboard.md).
+Open <http://127.0.0.1:8000>. With Docker the dashboard starts with the container, so skip the `serve` command. See the [Web Dashboard guide](../guides/web-dashboard.md).
 
 ## Commands at a glance
 
@@ -91,8 +91,8 @@ Open <http://127.0.0.1:8000>. See the [Web Dashboard guide](../guides/web-dashbo
 | Problem | Fix |
 |---------|-----|
 | `Agent mode needs an AI provider key` | Set `OSINT_D2_AI_API_KEY`, run `osint-d2 doctor setup-ai`, or use Ollama |
-| `command not found: osint-d2` | Use `poetry run osint-d2`, or activate the environment with `poetry env activate` |
+| `command not found: osint-d2` | For pipx, run `pipx ensurepath` and open a new terminal. With Poetry use `poetry run osint-d2`. With a binary, run it from its extracted directory. |
 | PDF export creates an HTML file | Install the [system libraries](installation.md#system-dependencies), then run `doctor run` |
 | `--breach-check requires a HaveIBeenPwned API key` | Set `OSINT_D2_HIBP_API_KEY`, or remove the flag |
-| A setting seems to be ignored | The user config overrides the project `.env`. See [precedence](configuration.md#where-settings-come-from) |
+| A setting seems to be ignored | Environment variables and the project `.env` override user settings. See [precedence](configuration.md#where-settings-come-from) |
 | Output is JSON instead of a table | Output is being piped. Add `--format table` |

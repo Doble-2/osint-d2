@@ -317,7 +317,7 @@ osint-d2 purge [OPTIONS]
 | `--dry-run` | | off | List the files without deleting them |
 | `--yes` | `-y` | off | Delete without asking for confirmation |
 
-At least one of `--target` and `--older-than` is required. Only files with report extensions in `reports/` are deleted.
+At least one of `--target` and `--older-than` is required. Only artifacts from managed cases under `reports/osint-d2/` are deleted. Earlier or manually added files remain on disk.
 
 To delete old reports automatically, set `OSINT_D2_REPORT_RETENTION_DAYS`. The check runs when the dashboard starts and whenever reports are exported.
 

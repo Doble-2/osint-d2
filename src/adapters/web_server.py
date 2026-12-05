@@ -27,8 +27,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
-from jinja2 import Environment, FileSystemLoader
-from markupsafe import Markup
+from jinja2 import Environment, FileSystemLoader, select_autoescape
 from playwright.async_api import Error as PlaywrightError
 from pydantic import BaseModel, Field, SecretStr, field_validator
 
@@ -47,7 +46,7 @@ from adapters.graph_exporter import GraphExporter
 from adapters.phone_scanner import PhoneScanner
 from adapters.radial_graph_renderer import RadialGraphRenderer
 from adapters.report_exporter import export_person_html, render_markdown
-from adapters.report_store import purge_expired
+from adapters.report_store import new_report_dir, purge_expired
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +80,7 @@ REPORTS_DIR = Path("reports")
 # Límites del servidor: cada investigación consume créditos de IA y Chromium.
 MAX_RUNNING_INVESTIGATIONS = 5
 MAX_STORED_SESSIONS = 100
+WS_SEND_TIMEOUT_SECONDS = 2.0
 
 # Serve vendorized JS/CSS (vis-network, Font Awesome) from /static/vendor/
 if VENDOR_DIR.is_dir():
@@ -143,6 +143,9 @@ class InvestigationSession:
         self.person: PersonEntity | None = None
         self.pdf_path: str | None = None
         self.canvas_path: str | None = None
+        self.html_path: str | None = None
+        self.settings: AppSettings | None = None
+        self._event_lock = asyncio.Lock()
         self.steps: list[Any] = []
         # Eventos ya emitidos: se reproducen al conectar, porque la investigación
         # arranca antes de que el navegador abra el WebSocket.
@@ -170,16 +173,25 @@ class InvestigationSession:
 
     async def broadcast(self, message_type: str, data: Any):
         payload = {"type": message_type, "data": data}
-        self.events.append(payload)
-        dead_ws = []
-        for ws in list(self.websockets):
-            try:
-                await ws.send_json(payload)
-            except Exception:
-                dead_ws.append(ws)
-        for ws in dead_ws:
-            if ws in self.websockets:
-                self.websockets.remove(ws)
+        async with self._event_lock:
+            self.events.append(payload)
+            clients = list(self.websockets)
+            results = await asyncio.gather(*(_send_event(ws, payload) for ws in clients), return_exceptions=True)
+            for ws, result in zip(clients, results):
+                if isinstance(result, BaseException) and ws in self.websockets:
+                    self.websockets.remove(ws)
+                    _spawn(_close_stream(ws))
+
+
+async def _send_event(websocket: WebSocket, payload: dict[str, Any]) -> None:
+    await asyncio.wait_for(websocket.send_json(payload), timeout=WS_SEND_TIMEOUT_SECONDS)
+
+
+async def _close_stream(websocket: WebSocket) -> None:
+    try:
+        await asyncio.wait_for(websocket.close(code=1013), timeout=WS_SEND_TIMEOUT_SECONDS)
+    except (TimeoutError, RuntimeError, WebSocketDisconnect, OSError):
+        pass
 
 
 # Nombres de pila muy comunes: buscar "@angel", "@jose", "@maria" produce
@@ -329,8 +341,8 @@ async def get_dashboard(request: Request, lang: str | None = None):
     t = load_translations(lang_code)
 
     # ── Render with Jinja2 ──
-    env = Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)))
-    env.filters["tojson"] = lambda v: Markup(json.dumps(v, ensure_ascii=False))
+    env = Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=select_autoescape())
+    env.policies["json.dumps_kwargs"] = {"ensure_ascii": False}
     template = env.get_template("dashboard.html")
     settings = AppSettings()
     return HTMLResponse(content=template.render(
@@ -338,6 +350,7 @@ async def get_dashboard(request: Request, lang: str | None = None):
         ui_lang=lang_code,
         text_dir="rtl" if lang_code == "ar" else "ltr",
         ai_provider=settings.ai_provider.lower(),
+        ai_providers=AI_PROVIDER_PRESETS,
         ai_key_configured=bool(settings.ai_api_key),
     ))
 
@@ -372,9 +385,15 @@ async def start_investigation(req: InvestigationRequest):
     if running >= MAX_RUNNING_INVESTIGATIONS:
         raise HTTPException(status_code=429, detail="Too many investigations running.")
 
+    settings = _settings_for_provider(req.ai_provider)
+    if req.mode == "agent" and settings.ai_provider.lower() != "ollama" and not settings.ai_api_key:
+        raise HTTPException(status_code=400, detail="Set an API key for the selected AI provider before starting.")
+    if req.mode == "phone" and not any(phone.strip() for phone in req.phones):
+        raise HTTPException(status_code=422, detail="Phone mode requires at least one phone number.")
     _evict_finished_sessions()
     inv_id = uuid.uuid4().hex
     session = InvestigationSession(inv_id, req)
+    session.settings = settings
     active_sessions[inv_id] = session
 
     session.task = _spawn(_run_investigation(session))
@@ -416,7 +435,7 @@ async def websocket_stream(websocket: WebSocket, inv_id: str):
         # puede perderse ni llegar dos veces.
         sent = 0
         while sent < len(session.events):
-            await websocket.send_json(session.events[sent])
+            await _send_event(websocket, session.events[sent])
             sent += 1
         session.websockets.append(websocket)
 
@@ -425,6 +444,8 @@ async def websocket_stream(websocket: WebSocket, inv_id: str):
             await websocket.receive_text()
     except WebSocketDisconnect:
         pass
+    except TimeoutError:
+        await _close_stream(websocket)
     finally:
         if websocket in session.websockets:
             session.websockets.remove(websocket)
@@ -444,6 +465,8 @@ async def download_artefact(inv_id: str, file_type: str):
         path, filename, media_type = session.canvas_path, f"{safe_name}.canvas", "application/json"
     elif file_type == "pdf":
         path, filename, media_type = session.pdf_path, f"dossier_{safe_name}.pdf", "application/pdf"
+    elif file_type == "html":
+        path, filename, media_type = session.html_path, f"dossier_{safe_name}.html", "text/html"
     else:
         raise HTTPException(status_code=400, detail="Invalid format.")
 
@@ -476,7 +499,7 @@ def _raise_if_cancelled(session: InvestigationSession) -> None:
 
 async def _execute_investigation(session: InvestigationSession) -> None:
     req = session.request
-    settings = _settings_for_provider(req.ai_provider)
+    settings = session.settings or _settings_for_provider(req.ai_provider)
     settings.sensitive_inferences = settings.sensitive_inferences or req.sensitive_inferences
 
     await session.broadcast("log", session.t("log_init", target=req.target, mode=req.mode.upper()))
@@ -628,7 +651,7 @@ def _timeline_kind(tool: str) -> str:
     return "Finding"
 
 
-async def _publish_graph(session: InvestigationSession, person: PersonEntity, stem: str, lang: Language) -> None:
+async def _publish_graph(session: InvestigationSession, person: PersonEntity, folder: Path, lang: Language) -> None:
     """Genera el grafo multi-vector y el hilo, y los envía al cliente.
 
     Se ejecuta antes de exportar el HTML porque el dossier incluye el PNG.
@@ -639,7 +662,8 @@ async def _publish_graph(session: InvestigationSession, person: PersonEntity, st
 
     # Un solo render del SVG: sirve al cliente y al PDF
     graph_svg = RadialGraphRenderer.render_svg(chain, target=target, confidence=confidence, language=lang)
-    svg_path = REPORTS_DIR / f"{stem}_grafo.svg"
+    stem = sanitize_target_for_filename(target)
+    svg_path = folder / f"{stem}_grafo.svg"
     svg_path.write_text(graph_svg, encoding="utf-8")
     session.graph_svg_path = str(svg_path)
 
@@ -647,7 +671,7 @@ async def _publish_graph(session: InvestigationSession, person: PersonEntity, st
         session.graph_png_path = await asyncio.to_thread(
             RadialGraphRenderer.export_png,
             chain,
-            str(REPORTS_DIR / f"{stem}_grafo.png"),
+            str(folder / f"{stem}_grafo.png"),
             target=target,
             confidence=confidence,
             scale=2,
@@ -663,6 +687,11 @@ async def _publish_graph(session: InvestigationSession, person: PersonEntity, st
         "svg": graph_svg,
         "nodes": len(chain.nodes),
         "edges": len(chain.edges),
+        "entities": [{"id": node.id, "label": node.label} for node in chain.nodes],
+        "relationships": [
+            {"source": edge.source, "target": edge.target, "label": edge.label or edge.type}
+            for edge in chain.edges
+        ],
         "vectors": max((int(m.group(1)) for m in vector_numbers if m), default=1),
     })
 
@@ -732,11 +761,6 @@ async def _export_artifacts(session: InvestigationSession, result: AgentResult, 
     """Genera canvas, grafo y PDF. Los fallos visuales no invalidan la investigación."""
     target = session.request.target
     person = result.person
-    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-    purge_expired(AppSettings().report_retention_days, reports_dir=REPORTS_DIR)
-    # El id evita que dos investigaciones del mismo objetivo se sobrescriban.
-    stem = f"{sanitize_target_for_filename(target)}_{session.inv_id[:8]}"
-
     # Primero el informe: ya está pagado y no debe depender de que se guarden archivos.
     if person.analysis:
         await session.broadcast("report_done", {
@@ -744,9 +768,21 @@ async def _export_artifacts(session: InvestigationSession, result: AgentResult, 
             "summary_html": render_markdown(person.analysis.summary),
             "highlights": person.analysis.highlights,
             "confidence": person.analysis.confidence,
+            "language": lang.value,
         })
 
-    canvas_path = REPORTS_DIR / f"{stem}.canvas"
+    try:
+        retention = (session.settings or AppSettings()).report_retention_days
+        await asyncio.to_thread(purge_expired, retention, reports_dir=REPORTS_DIR)
+        folder = await asyncio.to_thread(new_report_dir, target, reports_dir=REPORTS_DIR)
+    except OSError as exc:
+        logger.warning("Could not prepare report storage: %s", exc)
+        session.partial = True
+        await session.broadcast("log", session.t("log_tool_failed", tool="reports", error=exc))
+        return
+
+    stem = sanitize_target_for_filename(target)
+    canvas_path = folder / f"{stem}.canvas"
     try:
         await asyncio.to_thread(GraphExporter.export_canvas, GraphExporter.build_graph(person), canvas_path)
         session.canvas_path = str(canvas_path)
@@ -757,13 +793,14 @@ async def _export_artifacts(session: InvestigationSession, result: AgentResult, 
         await session.broadcast("log", session.t("log_tool_failed", tool="canvas", error=canvas_err))
 
     try:
-        await _publish_graph(session, person, stem, lang)
+        await _publish_graph(session, person, folder, lang)
     except Exception as chain_err:
         logger.warning("Fallo al construir el grafo multi-vector: %s", chain_err)
+        session.partial = True
     _raise_if_cancelled(session)
 
-    html_path = REPORTS_DIR / f"{stem}.html"
-    pdf_path = REPORTS_DIR / f"{stem}_dossier.pdf"
+    html_path = folder / f"{stem}.html"
+    pdf_path = folder / f"{stem}_dossier.pdf"
     try:
         await asyncio.to_thread(export_person_html, person=person, output_path=html_path, language=lang)
 
@@ -777,6 +814,8 @@ async def _export_artifacts(session: InvestigationSession, result: AgentResult, 
             )
         else:
             await session.broadcast("log", session.t("log_pdf_no_graph"))
+        session.html_path = str(html_path)
+        await session.broadcast("artifact", "html")
         _raise_if_cancelled(session)
 
         if not await asyncio.to_thread(chromium_installed):

@@ -1,27 +1,13 @@
-"""Runner data-driven para listas de sitios (username/email).
-
-Diseño:
-- Ejecuta checks concurrentes con un semáforo global + rate limiting por dominio.
-- Retry con backoff exponencial en 429/503.
-- Devuelve solo hallazgos (FOUND) como `SocialProfile` para evitar inflar el output.
-
-Limitaciones (MVP):
-- Heurística simple basada en status code + strings en HTML.
-- Headers y data se soportan en email-sites.
-"""
+"""Run data-driven username and email checks with bounded concurrency."""
 
 from __future__ import annotations
 
-import asyncio
 import logging
-from typing import Any
+from collections import Counter
 
-from adapters.http_client import build_async_client
-from adapters.http_client import extract_html_metadata
-from adapters.rate_limiter import (
-    DomainRateLimiter,
-    request_with_retry,
-)
+from adapters.http_client import build_async_client, extract_html_metadata, scan_exception_status
+from adapters.osint_sources.evidence import page_status
+from adapters.rate_limiter import DomainRateLimiter, bounded_checks, request_with_retry
 from adapters.site_lists.models import EmailSite, UsernameSite
 from adapters.site_lists.operations import apply_input_operation
 from core.config import AppSettings
@@ -31,34 +17,96 @@ logger = logging.getLogger(__name__)
 
 
 def _slug(name: str) -> str:
-    out = []
-    for ch in name.strip().lower():
-        if ch.isalnum():
-            out.append(ch)
-        elif ch in ("-", "_"):
-            out.append(ch)
-        else:
-            out.append("-")
-    s = "".join(out).strip("-")
-    return (s[:60] or "site")
+    slug = "".join(ch if ch.isalnum() or ch in "-_" else "-" for ch in name.strip().lower())
+    return slug.strip("-")[:60] or "site"
 
 
-def _is_nsfw(category: str | None) -> bool:
-    if not category:
-        return False
-    return "nsfw" in category.lower()
+async def _run_sites(
+    *,
+    values: list[str],
+    sites: list[UsernameSite] | list[EmailSite],
+    settings: AppSettings,
+    max_concurrency: int,
+    categories: set[str] | None,
+    no_nsfw: bool,
+    status_counts: dict[str, int] | None,
+) -> tuple[list[SocialProfile], int]:
+    rate_limiter = DomainRateLimiter(
+        per_domain_concurrency=settings.per_domain_concurrency,
+        delay_ms=settings.request_delay_ms,
+        jitter_ms=settings.request_jitter_ms,
+        retry_max_attempts=settings.retry_max_attempts,
+    )
+    filtered = []
+    for site in sites:
+        category = site.cat.lower() if site.cat else None
+        if category and ((no_nsfw and "nsfw" in category) or (categories and category not in categories)):
+            continue
+        filtered.append(site)
 
+    found: list[SocialProfile] = []
+    counts: Counter[str] = Counter()
+    async with build_async_client(settings, guard_destinations=True) as client:
 
-def _match_found(*, text: str, status_code: int, e_code: int, e_string: str, m_code: int | None, m_string: str | None) -> bool:
-    if status_code != e_code:
-        return False
-    if e_string not in text:
-        return False
-    if m_code is not None and status_code == m_code:
-        return False
-    if m_string and m_string in text:
-        return False
-    return True
+        async def check(site: UsernameSite | EmailSite, value: str) -> tuple[str, SocialProfile | None]:
+            is_email = isinstance(site, EmailSite)
+            operation = site.input_operation if is_email else None
+            account = apply_input_operation(value, operation)
+            url = site.uri_check.replace("{account}", account)
+            data = site.data.replace("{account}", account) if is_email and site.data else None
+            try:
+                response = await request_with_retry(
+                    client, (site.method or "GET") if is_email else "GET", url, rate_limiter,
+                    headers=site.headers if is_email else None, content=data, timeout=settings.http_timeout_seconds,
+                )
+                status = page_status(response, url, account)
+                if status in {"found", "unverified"} and (
+                    response.status_code == site.m_code or (site.m_string and site.m_string in response.text)
+                ):
+                    return "absent", None
+                if status != "found":
+                    return status, None
+                if response.status_code != site.e_code or site.e_string not in response.text:
+                    return "unverified", None
+
+                final_url = str(response.url)
+                html_meta = extract_html_metadata(html=response.text, base_url=final_url)
+                profile = SocialProfile(
+                    url=final_url,
+                    username=value,
+                    network_name=_slug(site.name),
+                    exists=True,
+                    metadata={
+                        "status_code": response.status_code,
+                        "final_url": final_url,
+                        "category": site.cat,
+                        "source": "email_site_list" if is_email else "site_list",
+                        "site_name": site.name,
+                        "scan_status": "found",
+                        **({"input_operation": operation} if is_email else {}),
+                        **html_meta,
+                    },
+                    bio=html_meta.get("meta_description"),
+                    image_url=html_meta.get("og_image"),
+                )
+                return "found", profile
+            except Exception as exc:
+                logger.debug("Site-list check failed on %s (%s)", site.name, type(exc).__name__)
+                return scan_exception_status(exc), None
+
+        checks = (check(site, value) for site in filtered for value in values)
+        async for status, profile in bounded_checks(checks, max_concurrency):
+            counts[status] += 1
+            if profile is not None:
+                found.append(profile)
+
+    if status_counts is not None:
+        for status, count in counts.items():
+            status_counts[status] = status_counts.get(status, 0) + count
+    error_count = sum(counts[state] for state in ("blocked", "limited", "error", "unverified"))
+    if error_count:
+        logger.info("Site-list scan outcomes: %s", dict(counts))
+    return found, error_count
 
 
 async def run_username_sites(
@@ -69,79 +117,13 @@ async def run_username_sites(
     max_concurrency: int,
     categories: set[str] | None,
     no_nsfw: bool,
+    status_counts: dict[str, int] | None = None,
 ) -> tuple[list[SocialProfile], int]:
-    """Run username site checks. Returns (found_profiles, error_count)."""
-    semaphore = asyncio.Semaphore(max(1, max_concurrency))
-
-    # Rate limiter por dominio
-    rate_limiter = DomainRateLimiter(
-        per_domain_concurrency=settings.per_domain_concurrency,
-        delay_ms=settings.request_delay_ms,
-        jitter_ms=settings.request_jitter_ms,
-        retry_max_attempts=settings.retry_max_attempts,
+    """Return confirmed username profiles and the number of inconclusive checks."""
+    return await _run_sites(
+        values=usernames, sites=sites, settings=settings, max_concurrency=max_concurrency,
+        categories=categories, no_nsfw=no_nsfw, status_counts=status_counts,
     )
-
-    filtered: list[UsernameSite] = []
-    for s in sites:
-        if no_nsfw and _is_nsfw(s.cat):
-            continue
-        if categories and s.cat and s.cat.lower() not in categories:
-            continue
-        filtered.append(s)
-
-    async with build_async_client(settings) as client:
-
-        async def check(site: UsernameSite, username: str) -> SocialProfile | None:
-            url = site.uri_check.replace("{account}", username)
-            async with semaphore:
-                try:
-                    resp = await request_with_retry(
-                        client, "GET", url, rate_limiter,
-                    )
-                    text = resp.text or ""
-
-                    found = _match_found(
-                        text=text,
-                        status_code=resp.status_code,
-                        e_code=site.e_code,
-                        e_string=site.e_string,
-                        m_code=site.m_code,
-                        m_string=site.m_string,
-                    )
-                    if not found:
-                        return None
-
-                    html_meta = extract_html_metadata(html=text, base_url=str(resp.url))
-
-                    metadata: dict[str, Any] = {
-                        "status_code": resp.status_code,
-                        "final_url": str(resp.url),
-                        "category": site.cat,
-                        "source": "site_list",
-                        "site_name": site.name,
-                        **html_meta,
-                    }
-
-                    return SocialProfile(
-                        url=str(resp.url),
-                        username=username,
-                        network_name=_slug(site.name),
-                        exists=True,
-                        metadata=metadata,
-                        bio=html_meta.get("meta_description"),
-                        image_url=html_meta.get("og_image"),
-                    )
-                except Exception as exc:
-                    logger.debug("Site-list check failed for %s on %s: %s", username, site.name, exc)
-                    return exc
-
-        results = await asyncio.gather(*(check(s, username) for s in filtered for username in usernames), return_exceptions=False)
-
-    error_count = sum(1 for r in results if isinstance(r, Exception))
-    found = [r for r in results if isinstance(r, SocialProfile)]
-    if error_count:
-        logger.info("Username site-list scan: %d found, %d errors.", len(found), error_count)
-    return found, error_count
 
 
 async def run_email_sites(
@@ -152,84 +134,10 @@ async def run_email_sites(
     max_concurrency: int,
     categories: set[str] | None,
     no_nsfw: bool,
+    status_counts: dict[str, int] | None = None,
 ) -> tuple[list[SocialProfile], int]:
-    """Run email site checks. Returns (found_profiles, error_count)."""
-    semaphore = asyncio.Semaphore(max(1, max_concurrency))
-
-    # Rate limiter por dominio
-    rate_limiter = DomainRateLimiter(
-        per_domain_concurrency=settings.per_domain_concurrency,
-        delay_ms=settings.request_delay_ms,
-        jitter_ms=settings.request_jitter_ms,
-        retry_max_attempts=settings.retry_max_attempts,
+    """Return confirmed email profiles and the number of inconclusive checks."""
+    return await _run_sites(
+        values=emails, sites=sites, settings=settings, max_concurrency=max_concurrency,
+        categories=categories, no_nsfw=no_nsfw, status_counts=status_counts,
     )
-
-    filtered: list[EmailSite] = []
-    for s in sites:
-        if no_nsfw and _is_nsfw(s.cat):
-            continue
-        if categories and s.cat and s.cat.lower() not in categories:
-            continue
-        filtered.append(s)
-
-    async with build_async_client(settings) as client:
-
-        async def check(site: EmailSite, email: str) -> SocialProfile | None:
-            processed = apply_input_operation(email, site.input_operation)
-            url = site.uri_check.replace("{account}", processed)
-            data = site.data.replace("{account}", processed) if site.data else None
-            headers = site.headers
-            method = (site.method or "GET").upper()
-
-            async with semaphore:
-                try:
-                    resp = await request_with_retry(
-                        client, method, url, rate_limiter,
-                        headers=headers,
-                        content=data,
-                    )
-
-                    text = resp.text or ""
-                    found = _match_found(
-                        text=text,
-                        status_code=resp.status_code,
-                        e_code=site.e_code,
-                        e_string=site.e_string,
-                        m_code=site.m_code,
-                        m_string=site.m_string,
-                    )
-                    if not found:
-                        return None
-
-                    html_meta = extract_html_metadata(html=text, base_url=str(resp.url))
-
-                    metadata: dict[str, Any] = {
-                        "status_code": resp.status_code,
-                        "final_url": str(resp.url),
-                        "category": site.cat,
-                        "source": "email_site_list",
-                        "site_name": site.name,
-                        "input_operation": site.input_operation,
-                        **html_meta,
-                    }
-
-                    return SocialProfile(
-                        url=str(resp.url),
-                        username=email,
-                        network_name=_slug(site.name),
-                        exists=True,
-                        metadata=metadata,
-                        bio=html_meta.get("meta_description"),
-                        image_url=html_meta.get("og_image"),
-                    )
-                except Exception as exc:
-                    logger.debug("Email site-list check failed for %s on %s: %s", email, site.name, exc)
-                    return exc
-
-        results = await asyncio.gather(*(check(s, email) for s in filtered for email in emails), return_exceptions=False)
-
-    error_count = sum(1 for r in results if isinstance(r, Exception))
-    found = [r for r in results if isinstance(r, SocialProfile)]
-    if error_count:
-        logger.info("Email site-list scan: %d found, %d errors.", len(found), error_count)
-    return found, error_count
