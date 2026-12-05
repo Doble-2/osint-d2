@@ -1,6 +1,6 @@
 #!/bin/sh
 # Installs the OSINT-D2 dashboard with Docker, without cloning the repository.
-# Creates ./osint-d2 with the Compose file, a .env, and a reports folder.
+# Creates ./osint-d2 with the Compose file and a .env.
 set -eu
 
 BASE_URL="https://raw.githubusercontent.com/Doble-2/osint-d2/main"
@@ -10,7 +10,7 @@ command -v docker >/dev/null 2>&1 || { echo "Docker is required: https://docs.do
 docker compose version >/dev/null 2>&1 || { echo "Docker Compose v2 is required." >&2; exit 1; }
 command -v curl >/dev/null 2>&1 || { echo "curl is required." >&2; exit 1; }
 
-mkdir -p "$DIR/reports"
+mkdir -p "$DIR"
 cd "$DIR"
 
 if [ ! -f docker-compose.yml ]; then
@@ -25,12 +25,12 @@ fi
 if ! docker compose run --rm --no-deps -T --entrypoint python osint-d2 -c \
   'from tempfile import TemporaryFile; TemporaryFile(dir="/app/reports").close()'; then
   echo "Could not verify report storage. Check the Docker output above." >&2
-  echo "On Linux, if the report folder is not writable, grant access to the container user (UID 1000):" >&2
-  printf '  sudo chown 1000:1000 "%s/reports"\n' "$(pwd)" >&2
+  echo "If your Compose file mounts a host directory, check its permissions or switch to the named volume." >&2
+  echo "Storage instructions: https://osint-d2.angelcalderon.dev/guides/docker/#volumes" >&2
   exit 1
 fi
 
-docker compose up -d --wait
+docker compose up -d --wait --wait-timeout 120
 
 echo
 echo "OSINT-D2 is running at http://localhost:8000"

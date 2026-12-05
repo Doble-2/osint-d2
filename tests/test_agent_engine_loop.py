@@ -13,10 +13,12 @@ from __future__ import annotations
 import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import httpx
 import pytest
+from openai import APIStatusError
 
 from core.config import AppSettings
-from core.services.agent_engine import AgentEngine, AgentStep, _validated_report
+from core.services.agent_engine import AgentEngine, AgentStep, _provider_error, _validated_report
 
 
 def _make_settings() -> AppSettings:
@@ -70,6 +72,33 @@ def test_report_references_must_come_from_tool_results():
     report = {"summary": "## 1. Identity\nA synthetic observation.", "highlights": [], "confidence": 0.4}
     assert _validated_report({**report, "evidence_urls": [known]}, sensitive=False, observed={known}) is not None
     assert _validated_report({**report, "evidence_urls": ["https://example.com/unknown"]}, sensitive=False, observed={known}) is None
+
+
+def test_provider_payment_error_explains_next_step_without_copying_body():
+    response = httpx.Response(402, request=httpx.Request("POST", "https://example.com/v1/chat/completions"))
+    error = APIStatusError("private response body", response=response, body={"error": "private response body"})
+    message = _provider_error(error)
+    assert "HTTP 402" in message and "account balance" in message
+    assert "private response body" not in message
+
+
+@pytest.mark.asyncio
+async def test_scoped_text_report_after_evidence_does_not_invent_confidence():
+    calls = [_tool_call(name="scan_username", arguments={"username": "fixture"})]
+    summary = "## 1. Identity\nA synthetic account was found.\n\n## 3. Sensitive\nUnrequested inference."
+    llm = AsyncMock()
+    llm.chat.completions.create.side_effect = [
+        _chat_response(message=_assistant_message(tool_calls=calls)),
+        _chat_response(message=_assistant_message(content=summary)),
+    ]
+    evidence = {"profiles": [{"network": "github", "username": "fixture", "exists": True, "url": "https://example.com/fixture"}]}
+    with patch("core.services.agent_engine.AsyncOpenAI", return_value=llm), \
+         patch("core.services.agent_engine.execute_tool", AsyncMock(return_value=json.dumps(evidence))):
+        result = await AgentEngine(settings=_make_settings()).run("Synthetic case", max_steps=2)
+    assert result.finished_naturally
+    assert result.person.analysis.summary == "## 1. Identity\nA synthetic account was found."
+    assert result.person.analysis.confidence is None
+    assert llm.chat.completions.create.await_count == 2
 
 
 @pytest.mark.asyncio

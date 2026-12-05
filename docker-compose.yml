@@ -1,5 +1,5 @@
 # OSINT-D2 — Docker Compose
-# Quick start: cp .env.example .env && mkdir -p reports && docker compose up -d
+# Quick start: cp .env.example .env && docker compose up -d
 # Dashboard: http://localhost:8000
 
 services:
@@ -15,7 +15,7 @@ services:
       - path: .env
         required: false
     volumes:
-      - ./reports:/app/reports
+      - "${OSINT_REPORTS_SOURCE:-osint-d2-reports}:/app/reports"
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; from tempfile import TemporaryFile; TemporaryFile(dir='/app/reports').close(); urllib.request.urlopen('http://localhost:8000/')"]
@@ -23,3 +23,6 @@ services:
       timeout: 10s
       retries: 3
       start_period: 15s
+
+volumes:
+  osint-d2-reports:

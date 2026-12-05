@@ -14,7 +14,7 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from openai import AsyncOpenAI
+from openai import APIConnectionError, APIStatusError, APITimeoutError, AsyncOpenAI
 
 from core.config import AppSettings
 from core.domain.language import Language
@@ -53,7 +53,7 @@ class AgentResult:
     person: PersonEntity
     steps: list[AgentStep] = field(default_factory=list)
     total_steps: int = 0
-    finished_naturally: bool = False  # True if agent called generate_report
+    finished_naturally: bool = False  # True if a valid report arrived before the final retry
 
 
 _MAX_SUMMARY_CHARS = 20_000
@@ -100,6 +100,39 @@ def _validated_report(arguments: Any, *, sensitive: bool, observed: set[str]) ->
         "highlights": [item[:500] for item in arguments["highlights"][:10]] if sensitive else [],
         "confidence": arguments["confidence"],
         "evidence_urls": citations[:30],
+    }
+
+
+def _provider_error(exc: Exception) -> str:
+    """Describe the failure without copying the provider's response or request."""
+    if isinstance(exc, APIStatusError):
+        status = exc.status_code
+        actions = {
+            400: "The provider rejected the request. Check that the model supports tool calling.",
+            401: "The API key was rejected. Check the key for the selected provider.",
+            402: "The provider requires payment. Check the account balance or select another provider.",
+            403: "The provider denied access. Check the API key permissions and model access.",
+            404: "The provider could not find the requested endpoint or model. Check both settings.",
+            429: "The provider is rate limiting requests. Wait and try again.",
+        }
+        return f"LLM error: {actions.get(status, 'The provider request failed.')} (HTTP {status})"
+    if isinstance(exc, APITimeoutError):
+        return "LLM error: The provider did not respond in time. Try again or check the configured timeout."
+    if isinstance(exc, APIConnectionError):
+        return "LLM error: Could not connect to the provider. Check the URL and that the service is running."
+    return f"LLM error: The provider call failed ({type(exc).__name__})."
+
+
+def _report_from_text(text: str, *, sensitive: bool) -> dict[str, Any] | None:
+    summary = text[:_MAX_SUMMARY_CHARS].strip()
+    scoped = restricted_summary(summary)
+    if not scoped:
+        return None
+    return {
+        "summary": summary if sensitive else scoped,
+        "highlights": [],
+        "confidence": None,
+        "evidence_urls": [],
     }
 
 
@@ -218,8 +251,8 @@ class AgentEngine:
                     timeout=self._settings.ai_timeout_seconds,
                 )
             except Exception as exc:
-                logger.error("Agent LLM call failed at step %d: %s", step_num, exc)
-                step.reasoning = f"LLM error: {exc}"
+                step.reasoning = _provider_error(exc)
+                logger.error("Agent LLM call failed at step %d: %s", step_num, step.reasoning)
                 steps.append(step)
                 if self._on_step:
                     self._on_step(step)
@@ -314,6 +347,10 @@ class AgentEngine:
                 steps.append(step)
                 if self._on_step:
                     self._on_step(step)
+                if self._evidence_urls and choice.finish_reason != "length":
+                    report_data = _report_from_text(content, sensitive=sensitive_inferences)
+                    if report_data is not None:
+                        break
 
                 messages.append({"role": "assistant", "content": content})
                 # Repeating the same conversation would pay for the same answer.
@@ -363,16 +400,17 @@ class AgentEngine:
                     steps.append(force_step)
                     if self._on_step:
                         self._on_step(force_step)
-                elif choice.message.content:
+                elif choice.message.content and choice.finish_reason != "length":
                     # Some providers don't honor tool_choice; try to
                     # extract a report from the text response.
-                    report_data = _validated_report({
-                        "summary": choice.message.content,
-                        "highlights": [],
-                        "confidence": 0.5,
-                    }, sensitive=sensitive_inferences, observed=self._evidence_urls)
+                    report_data = _report_from_text(choice.message.content, sensitive=sensitive_inferences)
             except Exception as exc:
-                logger.warning("Forced report generation failed: %s", exc)
+                reason = _provider_error(exc)
+                logger.warning("Forced report generation failed: %s", reason)
+                step = AgentStep(step_number=max_steps + 1, reasoning=reason)
+                steps.append(step)
+                if self._on_step:
+                    self._on_step(step)
 
         # Build the result. The target must be the identifier the caller supplied,
         # never derived from the free-text objective: splitting the objective's

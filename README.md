@@ -68,7 +68,7 @@ curl -fsSLO https://raw.githubusercontent.com/Doble-2/osint-d2/main/scripts/inst
 sh install-docker.sh
 ```
 
-This creates an `osint-d2` folder with the Compose file, a `.env` for your AI key, and a `reports` folder. Open <http://localhost:8000>. To use the CLI, prefix commands with `docker compose exec osint-d2`:
+This creates an `osint-d2` folder with the Compose file and a `.env` for your AI key. Reports persist in a Docker volume. Open <http://localhost:8000>. To use the CLI, prefix commands with `docker compose exec osint-d2`:
 
 ```bash
 docker compose exec osint-d2 osint-d2 scan johndoe
@@ -133,7 +133,7 @@ OSINT_D2_AI_PROVIDER=ollama
 OSINT_D2_AI_MODEL=llama3.1
 ```
 
-Inside Docker, Ollama also needs its [container address](https://osint-d2.angelcalderon.dev/guides/docker/#ollama-fully-offline).
+Inside Docker, Ollama also needs its [container address](https://osint-d2.angelcalderon.dev/guides/docker/#ollama-local-ai).
 
 Optional services:
 

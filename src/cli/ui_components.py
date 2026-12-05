@@ -66,7 +66,8 @@ def build_analysis_panel(report: AnalysisReport) -> Panel:
         for h in report.highlights:
             body.append(f"- {h}\n")
 
-    body.append(f"\nConfidence: {report.confidence:.2f}")
+    if report.confidence is not None:
+        body.append(f"\nConfidence: {report.confidence:.2f}")
     if report.model:
         body.append(f"\nModel: {report.model}", style="dim")
 

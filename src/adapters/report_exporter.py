@@ -853,7 +853,8 @@ def render_person_html(*, person: PersonEntity, language: Language) -> str:
     ai_sections: dict[str, str] = {}
     if person.analysis and person.analysis.summary:
         ai_sections = _parse_ai_sections(person.analysis.summary)
-    confidence_pct = int(person.analysis.confidence * 100) if person.analysis else 0
+    confidence = person.analysis.confidence if person.analysis else None
+    confidence_pct = int(confidence * 100) if confidence is not None else None
 
     report_id = f"{person.target}:{generated_at}"
     template = _get_env().get_template("report.html")

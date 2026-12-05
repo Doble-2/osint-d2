@@ -793,15 +793,18 @@
           <div class="stat-value">{{ profiles_total }}</div>
           <div class="stat-label">{{ strings.analysis_card_labels.total }}</div>
         </div>
-        <div class="stat-box">
-          <div class="stat-value">{{ confidence_pct }}%</div>
-          <div class="stat-label">{{ strings.analysis_confidence_label }}</div>
-        </div>
+        {% if confidence_pct is not none %}
+          <div class="stat-box">
+            <div class="stat-value">{{ confidence_pct }}%</div>
+            <div class="stat-label">{{ strings.analysis_confidence_label }}</div>
+          </div>
+        {% endif %}
       </div>
 
       {% if person.analysis %}
         {# ── Confidence bar ── #}
         <div class="card">
+          {% if confidence_pct is not none %}
           <div class="confidence-bar-container">
             <div class="confidence-bar-label">
               <span>{{ strings.analysis_confidence_label }}</span>
@@ -813,6 +816,7 @@
               </div>
             </div>
           </div>
+          {% endif %}
           <p class="muted">
             <strong>{{ strings.analysis_model_label }}:</strong> {{ person.analysis.model or "" }} &nbsp;|&nbsp;
             <strong>{{ strings.analysis_generated_label }}:</strong> {{ person.analysis.generated_at }}

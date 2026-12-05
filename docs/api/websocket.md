@@ -93,7 +93,7 @@ Links a node to the root, whose ID is always `target:root`. Labels in use: `PHON
 
 ### `report_done`
 
-Not sent if the model produced no report. `summary` is Markdown, and `summary_html` is its server-rendered version.
+Not sent if the model produced no report. `summary` is Markdown, and `summary_html` is its server-rendered version. `confidence` is `null` when the model returned a text report without a score.
 
 ```json
 {

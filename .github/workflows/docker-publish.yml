@@ -44,7 +44,7 @@ jobs:
       - name: Smoke test container
         run: |
           docker run --rm osint-d2:smoke osint-d2 --version
-          docker run -d --name smoke -p 8000:8000 osint-d2:smoke
+          docker run -d --name smoke -p 127.0.0.1:8000:8000 -v osint-d2-smoke-reports:/app/reports osint-d2:smoke
           for attempt in $(seq 1 30); do
             curl -sf http://localhost:8000/ > /dev/null && break
             sleep 2
@@ -53,6 +53,7 @@ jobs:
           docker exec smoke python -c "from tempfile import TemporaryFile; TemporaryFile(dir='/app/reports').close()"
           docker exec smoke python -c "from playwright.sync_api import sync_playwright as s; p = s().start(); b = p.chromium.launch(); b.close(); p.stop()"
           docker rm -f smoke
+          docker volume rm osint-d2-smoke-reports
 
       - name: Log in to GitHub Container Registry
         if: github.event_name != 'pull_request'

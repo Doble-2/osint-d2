@@ -211,7 +211,7 @@ async def agent_async(
                         )
                     except Exception:
                         pass
-        elif step.reasoning:
+        elif step.reasoning and not step.reasoning.startswith("LLM error:"):
             console.print(
                 f"\n  🧠 [bold]Step {step.step_number}/{max_steps}:[/bold] [dim]Reasoning...[/dim]"
             )
@@ -247,6 +247,9 @@ async def agent_async(
             f"what it found in {result.total_steps} step(s).\n"
         )
     else:
+        reason = next((s.reasoning for s in reversed(result.steps) if s.reasoning and s.reasoning.startswith("LLM error:")), None)
+        if reason:
+            console.print(f"  [red]{escape(reason)}[/red]")
         console.print(
             f"  [bold yellow]⚠[/bold yellow] Agent finished without a report "
             f"after {result.total_steps} step(s).\n"
