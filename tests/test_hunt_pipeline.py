@@ -311,3 +311,58 @@ class TestPipelineDeduplication:
 
         github_profiles = [p for p in result.person.profiles if p.network_name == "github"]
         assert len(github_profiles) == 1
+
+@pytest.mark.asyncio
+async def test_expansion_round_limit_warns_and_does_not_scan_pending_targets(monkeypatch):
+    scanned = []
+
+    class Scanner:
+        async def scan(self, value):
+            scanned.append(value)
+            return _profile(network="fake", username=value, other_users=[value + "x"])
+
+    monkeypatch.setattr("core.services.identity_pipeline._USERNAME_SCANNERS", (Scanner,))
+    monkeypatch.setattr("core.services.identity_pipeline._EMAIL_SCANNERS", ())
+    monkeypatch.setattr("core.services.identity_pipeline.enrich_profiles_from_html", AsyncMock())
+    warnings = []
+    result = await hunt(
+        settings=AppSettings(max_iterations=2),
+        request=HuntRequest(usernames=["a"], use_sherlock=False),
+        hooks=PipelineHooks(warning=warnings.append),
+    )
+    assert scanned == ["a", "ax"]
+    assert any("round limit" in warning.lower() for warning in warnings)
+    assert warnings == result.warnings
+
+
+@pytest.mark.asyncio
+async def test_combined_target_limit_applies_to_initial_and_derived_targets(monkeypatch):
+    scanned = []
+
+    class Scanner:
+        async def scan(self, value):
+            scanned.append(value)
+            return _profile(network="fake", username=value, other_users=["extra1", "extra2"])
+
+    monkeypatch.setattr("core.services.identity_pipeline._USERNAME_SCANNERS", (Scanner,))
+    monkeypatch.setattr("core.services.identity_pipeline._EMAIL_SCANNERS", (Scanner,))
+    monkeypatch.setattr("core.services.identity_pipeline.enrich_profiles_from_html", AsyncMock())
+    result = await hunt(
+        settings=AppSettings(max_total_targets=2),
+        request=HuntRequest(usernames=["user"], emails=["mail@example.com"], scan_localpart=True, use_sherlock=False),
+    )
+    assert set(scanned) == {"user", "mail@example.com"}
+    assert any("target limit" in warning.lower() for warning in result.warnings)
+
+
+def test_expansion_limits_are_configurable_and_positive(monkeypatch):
+    from pydantic import ValidationError
+
+    monkeypatch.setenv("OSINT_D2_MAX_ITERATIONS", "4")
+    monkeypatch.setenv("OSINT_D2_MAX_TOTAL_TARGETS", "7")
+    settings = AppSettings()
+    assert (settings.max_iterations, settings.max_total_targets) == (4, 7)
+    with pytest.raises(ValidationError):
+        AppSettings(max_iterations=0)
+    with pytest.raises(ValidationError):
+        AppSettings(max_total_targets=0)

@@ -163,6 +163,9 @@ class AppSettings(BaseSettings):
         description="Reintentos máximos ante fallos transitorios (rate limit, red).",
     )
 
+    max_iterations: int = Field(default=3, ge=1, description="Maximum expansion rounds per hunt.")
+    max_total_targets: int = Field(default=50, ge=1, description="Maximum combined usernames and emails per hunt.")
+
     # Site-lists (data-driven, estilo WhatsMyName/email-data)
     sites_max_concurrency: int = Field(
         default=30,

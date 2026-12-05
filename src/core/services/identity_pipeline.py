@@ -137,9 +137,6 @@ _EMAIL_SCANNERS = (
     UbuntuKeyserverScanner,
 )
 
-# Discovered identifiers come from third-party pages: they must not grow the scan forever.
-_MAX_PIVOTS = 25
-
 _STRICT_SHERLOCK_DENYLIST: set[str] = {
     "avizo",
     "fanpop",
@@ -241,7 +238,19 @@ async def hunt(
     all_emails = set(emails)
     scanned_usernames: set[str] = set()
     scanned_emails: set[str] = set()
-    pivot_limit_hit = False
+    target_limit_hit = False
+
+    def add_targets(new_users: set[str], new_emails: set[str]) -> None:
+        nonlocal target_limit_hit
+        for found, known in ((new_users, all_usernames), (new_emails, all_emails)):
+            candidates = sorted(found - known)
+            room = max(0, settings.max_total_targets - len(all_usernames) - len(all_emails))
+            target_limit_hit |= len(candidates) > room
+            known.update(candidates[:room])
+
+    all_usernames.clear()
+    all_emails.clear()
+    add_targets(set(usernames), set(emails))
 
     async def safe_scan(
         scanner: object,
@@ -309,7 +318,7 @@ async def hunt(
         cleaned_usernames = {u.strip() for u in extra_usernames if u.strip()}
         return cleaned_usernames, cleaned_emails
 
-    while True:
+    for _ in range(settings.max_iterations):
         new_usernames = list(all_usernames - scanned_usernames)
         new_emails = list(all_emails - scanned_emails)
         if not new_usernames and not new_emails:
@@ -338,7 +347,9 @@ async def hunt(
             scanned_emails.update(new_emails)
 
             if request.scan_localpart:
-                localparts = [email.split("@", 1)[0] for email in new_emails]
+                localparts = {email.split("@", 1)[0] for email in new_emails}
+                add_targets(localparts, set())
+                localparts = sorted(localparts & all_usernames - scanned_usernames)
                 local_tasks = [
                     safe_scan(scanner, localpart, derived_from="email_localpart")
                     for localpart in localparts
@@ -351,20 +362,22 @@ async def hunt(
                 scanned_usernames.update(localparts)
 
         extra_usernames, extra_emails = extract_extras(profiles)
-        new_extras = (extra_usernames - all_usernames, extra_emails - all_emails)
-        for found, known in zip(new_extras, (all_usernames, all_emails)):
-            room = max(0, _MAX_PIVOTS - len(known))
-            pivot_limit_hit = pivot_limit_hit or len(found) > room
-            known.update(sorted(found)[:room])
+        add_targets(extra_usernames, extra_emails)
 
-    if pivot_limit_hit:
-        message = f"Pivot limit reached ({_MAX_PIVOTS}): some discovered identifiers were not scanned."
+    if all_usernames - scanned_usernames or all_emails - scanned_emails:
+        message = f"Expansion round limit reached ({settings.max_iterations}): some identifiers were not scanned."
         warnings.append(message)
         if hooks.warning:
             hooks.warning(message)
 
-    usernames = sorted(all_usernames)
-    emails = sorted(all_emails)
+    if target_limit_hit:
+        message = f"Target limit reached ({settings.max_total_targets}): some identifiers were not scanned."
+        warnings.append(message)
+        if hooks.warning:
+            hooks.warning(message)
+
+    usernames = sorted(scanned_usernames)
+    emails = sorted(scanned_emails)
 
     max_concurrency = request.site_lists.max_concurrency or settings.sites_max_concurrency
     no_nsfw_effective = (

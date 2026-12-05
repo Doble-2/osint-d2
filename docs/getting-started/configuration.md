@@ -70,6 +70,10 @@ From highest to lowest priority:
 | `OSINT_D2_SITES_NO_NSFW` | `true` | Exclude NSFW categories from site-list scans. |
 | `OSINT_D2_USERNAME_SITES_PATH` | — | Path to custom username sites JSON (WhatsMyName format). |
 | `OSINT_D2_EMAIL_SITES_PATH` | — | Path to custom email sites JSON. |
+| `OSINT_D2_MAX_ITERATIONS` | `3` | Maximum rounds of identifier expansion in a hunt. |
+| `OSINT_D2_MAX_TOTAL_TARGETS` | `50` | Maximum combined usernames and email addresses in a hunt, including derived identifiers. |
+
+Reddit requires approved API access and OAuth credentials supplied as environment variables. See the [Reddit OAuth setup](../guides/reddit.md).
 
 ### Web Server
 

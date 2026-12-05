@@ -15,7 +15,7 @@ from core.config import ENV_FILES, AppSettings, write_user_env_vars
 from core.domain.models import SocialProfile
 from core.services import identity_pipeline
 from core.services.agent_engine import AgentEngine
-from core.services.identity_pipeline import HuntRequest, _MAX_PIVOTS, hunt
+from core.services.identity_pipeline import HuntRequest, hunt
 
 
 class TestHostilePages:
@@ -73,25 +73,24 @@ class _LocalpartScanner:
         return SocialProfile(url="https://example.com/", username=value, network_name="n", exists=False)
 
 
-async def _hunt(scanners, *, usernames=(), emails=()):
+async def _hunt(scanners, *, usernames=(), emails=(), **settings):
     with patch.object(identity_pipeline, "_USERNAME_SCANNERS", scanners), \
          patch.object(identity_pipeline, "_EMAIL_SCANNERS", ()), \
          patch.object(identity_pipeline, "enrich_profiles_from_html", new=AsyncMock()):
-        return await hunt(settings=AppSettings(_env_file=None), request=HuntRequest(usernames=usernames, emails=emails))
+        return await hunt(settings=AppSettings(_env_file=None, **settings), request=HuntRequest(usernames=usernames, emails=emails))
 
 
 class TestPipeline:
     @pytest.mark.asyncio
     async def test_pivots_stop_at_the_limit(self):
         _ChainScanner.calls = []
-        result = await _hunt((_ChainScanner,), usernames=["a"])
-        assert len(_ChainScanner.calls) == _MAX_PIVOTS
-        assert any("Pivot limit" in w for w in result.warnings)
+        result = await _hunt((_ChainScanner,), usernames=["a"], max_iterations=10, max_total_targets=3)
+        assert len(_ChainScanner.calls) == 3
+        assert any("Target limit" in w for w in result.warnings)
 
     @pytest.mark.asyncio
     async def test_many_discovered_emails_do_not_lose_the_scan(self):
-        with patch.object(identity_pipeline, "_MAX_PIVOTS", 0):
-            result = await _hunt((_ListsManyEmails,), usernames=["a"])
+        result = await _hunt((_ListsManyEmails,), usernames=["a"], max_total_targets=1)
         assert len(result.person.target) <= 256
 
     @pytest.mark.asyncio
