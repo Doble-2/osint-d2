@@ -14,6 +14,7 @@ from adapters.ai_analyst import _heuristic_analysis, _summary_has_sections
 from core.config import AppSettings
 from core.domain.language import Language
 from core.domain.models import PersonEntity, SocialProfile
+from core.services.report_scope import restricted_summary
 
 
 # ---------------------------------------------------------------------------
@@ -73,6 +74,16 @@ async def _analyze_replies(monkeypatch, *, replies, language, sensitive_inferenc
 
 class TestReportSectionRetries:
     @pytest.mark.parametrize("language", list(Language))
+    async def test_restricted_report_accepts_empty_highlights(self, monkeypatch, language):
+        summary = _summary((1, 2, 4))
+        report, snapshots = await _analyze_replies(
+            monkeypatch, replies=[_reply(summary, highlights=[])], language=language, sensitive_inferences=False,
+        )
+        assert len(snapshots) == 1
+        assert report.model == "test-model"
+        assert report.highlights == []
+
+    @pytest.mark.parametrize("language", list(Language))
     @pytest.mark.parametrize("sensitive_inferences, sections", [
         (False, (1, 2, 4)), (True, (1, 2, 3, 4, 5, 6)),
     ])
@@ -83,7 +94,7 @@ class TestReportSectionRetries:
         )
         assert len(snapshots) == 1
         assert report.model == "test-model"
-        assert report.summary == summary
+        assert report.summary == (summary if sensitive_inferences else restricted_summary(summary))
 
     @pytest.mark.parametrize("language", list(Language))
     @pytest.mark.parametrize("sensitive_inferences, sections", [
@@ -94,7 +105,7 @@ class TestReportSectionRetries:
         summary = _summary(sections)
         bad_reply = (
             _reply(_summary((sections[0], sections[-1])))
-            if problem == "missing_sections" else _reply(summary, highlights=[])
+            if problem == "missing_sections" else _reply(summary, highlights=["3-5 high-impact deductions."])
         )
         report, snapshots = await _analyze_replies(
             monkeypatch, replies=[bad_reply, _reply(summary)], language=language,
@@ -105,7 +116,7 @@ class TestReportSectionRetries:
         assert ", ".join(f"'## {section}.'" for section in sections) in correction
         assert {int(section) for section in re.findall(r"##\s*(\d+)\.", correction)} == set(sections)
         assert report.model == "test-model"
-        assert report.summary == summary
+        assert report.summary == (summary if sensitive_inferences else restricted_summary(summary))
 
 
 # ---------------------------------------------------------------------------
