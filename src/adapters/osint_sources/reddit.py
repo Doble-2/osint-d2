@@ -1,7 +1,6 @@
 """Scanner OSINT: Reddit.
 
-Fase 2:
-- Usa el endpoint JSON `about.json` para extraer metadata ligera.
+Uses Reddit's authenticated OAuth API for profile metadata.
 """
 
 from __future__ import annotations
