@@ -7,7 +7,7 @@ on:
   workflow_dispatch: {}
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -50,7 +50,7 @@ jobs:
       - name: Install Python deps
         run: |
           poetry install --no-interaction
-          poetry run pip install "pyinstaller>=6.6"
+          poetry run pip install --force-reinstall --require-hashes -r packaging/pyinstaller/requirements-build.txt
 
       - name: Build with PyInstaller
         run: |
@@ -100,6 +100,8 @@ jobs:
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Download artifacts

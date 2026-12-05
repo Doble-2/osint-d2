@@ -1,0 +1,37 @@
+# PyInstaller and its Python 3.11 dependencies for the release runners.
+# Update versions and wheel hashes together when upgrading PyInstaller.
+--only-binary :all:
+
+altgraph==0.17.4 \
+    --hash=sha256:642743b4750de17e655e6711601b077bc6598dbfa3ba5fa2b2a35ce12b508dff
+
+macholib==1.16.3; sys_platform == "darwin" \
+    --hash=sha256:0e315d7583d38b8c77e815b1ecbdbf504a8258d8b3e17b61165c6feb60d18f2c
+
+packaging==26.3 \
+    --hash=sha256:d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c
+
+pefile==2023.2.7; sys_platform == "win32" \
+    --hash=sha256:da185cd2af68c08a6cd4481f7325ed600a88f6a813bad9dea07ab3ef73d8d8d6
+
+pyinstaller==6.16.0 \
+    --hash=sha256:0a48f55b85ff60f83169e10050f2759019cf1d06773ad1c4da3a411cd8751058 \
+    --hash=sha256:6d5f8617f3650ff9ef893e2ab4ddbf3c0d23d0c602ef74b5df8fbef4607840c8 \
+    --hash=sha256:73ba72e04fcece92e32518bbb1e1fb5ac2892677943dfdff38e01a06e8742851 \
+    --hash=sha256:7fd1c785219a87ca747c21fa92f561b0d2926a7edc06d0a0fe37f3736e00bd7a \
+    --hash=sha256:b1752488248f7899281b17ca3238eefb5410521291371a686a4f5830f29f52b3 \
+    --hash=sha256:b756ddb9007b8141c5476b553351f9d97559b8af5d07f9460869bfae02be26b0 \
+    --hash=sha256:ba618a61627ee674d6d68e5de084ba17c707b59a4f2a856084b3999bdffbd3f0 \
+    --hash=sha256:bc10eb1a787f99fea613509f55b902fbd2d8b73ff5f51ff245ea29a481d97d41 \
+    --hash=sha256:c8b7ef536711617e12fef4673806198872033fa06fa92326ad7fd1d84a9fa454 \
+    --hash=sha256:d0af8a401de792c233c32c44b16d065ca9ab8262ee0c906835c12bdebc992a64 \
+    --hash=sha256:d1ebf84d02c51fed19b82a8abb4df536923abd55bb684d694e1356e4ae2a0ce5
+
+pyinstaller-hooks-contrib==2025.9 \
+    --hash=sha256:ccbfaa49399ef6b18486a165810155e5a8d4c59b41f20dc5da81af7482aaf038
+
+pywin32-ctypes==0.2.3; sys_platform == "win32" \
+    --hash=sha256:8a1513379d709975552d202d942d9837758905c8d01eb82b8bcc30918929e7b8
+
+setuptools==80.9.0 \
+    --hash=sha256:062d34222ad13e0cc312a4c02d73f059e86a4acbfbdea8f8f76b28c99f306922
