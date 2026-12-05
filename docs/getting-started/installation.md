@@ -203,3 +203,7 @@ osint-d2 hunt -u johndoe --sherlock
 
 !!! tip "No `pip install sherlock-project` needed"
     Unlike earlier versions, OSINT-D2 v3.0 does not depend on the `sherlock-project` pip package. The manifest is fetched on demand and cached locally in `data/`.
+
+The Sherlock manifest is pinned to upstream commit `8d04b636979db6f0895c16e2526e7e21f0184526` with SHA-256 `3fdfc6694c5cd99798881215554b09e617c6d5284a6219fae309882566a9fb30`. Downloaded bytes and cached bytes are checked before use; an outdated or modified cache is downloaded again. A failed verification leaves the existing cache untouched.
+
+To update the manifest, select and review an upstream commit, download `sherlock_project/resources/data.json` from that commit, calculate its SHA-256 over the original bytes (for example, `shasum -a 256 data.json`), and update both constants in `src/core/resources_loader.py` and the values documented here. Run `pytest tests/test_resources_loader.py` afterwards.

@@ -10,6 +10,7 @@ Covers:
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -23,102 +24,75 @@ from core.resources_loader import load_sherlock_data, get_default_list_path
 # load_sherlock_data — cached path
 # ---------------------------------------------------------------------------
 
+@pytest.fixture
+def manifest():
+    content = b'{"TestSite": {"url": "http://test/{}", "errorType": "status_code"}}'
+    with patch("core.resources_loader.SHERLOCK_MANIFEST_SHA256", hashlib.sha256(content).hexdigest()):
+        yield content
+
+
 class TestLoadSherlockCached:
-    def test_loads_from_cache(self, tmp_path: Path):
-        """When sherlock.json exists and refresh=False, loads from cache."""
-        data_dir = tmp_path / "data"
-        data_dir.mkdir()
-        cache_file = data_dir / "sherlock.json"
-        expected = {"TestSite": {"url": "http://test/{}", "errorType": "status_code"}}
-        cache_file.write_text(json.dumps(expected), encoding="utf-8")
-
-        with patch("core.resources_loader._data_dir", return_value=data_dir):
-            result = load_sherlock_data(refresh=False)
-
-        assert result == expected
-
-    def test_does_not_call_network_when_cached(self, tmp_path: Path):
-        """Cached path should not make any HTTP request."""
-        data_dir = tmp_path / "data"
-        data_dir.mkdir()
-        cache_file = data_dir / "sherlock.json"
-        cache_file.write_text("{}", encoding="utf-8")
-
-        mock_get = MagicMock()
-        with patch("core.resources_loader._data_dir", return_value=data_dir), \
-             patch("core.resources_loader.httpx.get", mock_get):
-            load_sherlock_data(refresh=False)
-
+    def test_verified_cache_avoids_network(self, tmp_path: Path, manifest: bytes):
+        (tmp_path / "sherlock.json").write_bytes(manifest)
+        with patch("core.resources_loader._data_dir", return_value=tmp_path), \
+             patch("core.resources_loader.httpx.get") as mock_get:
+            assert load_sherlock_data() == json.loads(manifest)
         mock_get.assert_not_called()
 
+    def test_invalid_cache_is_replaced_only_after_verified_download(self, tmp_path: Path, manifest: bytes):
+        cache = tmp_path / "sherlock.json"
+        cache.write_bytes(b'{"tampered": true}')
+        response = MagicMock(content=manifest)
+        with patch("core.resources_loader._data_dir", return_value=tmp_path), \
+             patch("core.resources_loader.httpx.get", return_value=response):
+            assert load_sherlock_data() == json.loads(manifest)
+        assert cache.read_bytes() == manifest
 
-# ---------------------------------------------------------------------------
-# load_sherlock_data — download path
-# ---------------------------------------------------------------------------
 
 class TestLoadSherlockDownload:
-    def test_downloads_when_no_cache(self, tmp_path: Path):
-        """When cache doesn't exist, downloads from URL."""
-        data_dir = tmp_path / "data"
-        data_dir.mkdir()
+    @pytest.mark.parametrize("refresh", [False, True])
+    def test_verified_download_preserves_original_bytes(self, tmp_path: Path, manifest: bytes, refresh: bool):
+        cache = tmp_path / "sherlock.json"
+        if refresh:
+            cache.write_bytes(manifest)
+        response = MagicMock(content=manifest)
+        with patch("core.resources_loader._data_dir", return_value=tmp_path), \
+             patch("core.resources_loader.httpx.get", return_value=response):
+            assert load_sherlock_data(refresh=refresh) == json.loads(manifest)
+        assert cache.read_bytes() == manifest
 
-        expected = {"DownloadedSite": {"url": "http://dl/{}", "errorType": "status_code"}}
-        mock_resp = MagicMock()
-        mock_resp.status_code = 200
-        mock_resp.json.return_value = expected
-        mock_resp.raise_for_status = MagicMock()
+    @pytest.mark.parametrize("refresh", [False, True])
+    def test_hash_mismatch_preserves_existing_cache(self, tmp_path: Path, manifest: bytes, refresh: bool):
+        cache = tmp_path / "sherlock.json"
+        old = manifest if refresh else b"old cache"
+        cache.write_bytes(old)
+        response = MagicMock(content=b'{"malicious": true}')
+        with patch("core.resources_loader._data_dir", return_value=tmp_path), \
+             patch("core.resources_loader.httpx.get", return_value=response), \
+             pytest.raises(ValueError, match="SHA-256 mismatch"):
+            load_sherlock_data(refresh=refresh)
+        assert cache.read_bytes() == old
 
-        with patch("core.resources_loader._data_dir", return_value=data_dir), \
-             patch("core.resources_loader.httpx.get", return_value=mock_resp):
-            result = load_sherlock_data(refresh=False)
+    def test_invalid_json_is_not_saved(self, tmp_path: Path):
+        content = b"not json"
+        response = MagicMock(content=content)
+        with patch("core.resources_loader._data_dir", return_value=tmp_path), \
+             patch("core.resources_loader.SHERLOCK_MANIFEST_SHA256", hashlib.sha256(content).hexdigest()), \
+             patch("core.resources_loader.httpx.get", return_value=response), \
+             pytest.raises(json.JSONDecodeError):
+            load_sherlock_data()
+        assert not (tmp_path / "sherlock.json").exists()
 
-        assert result == expected
-        # Should have saved to cache
-        cache_file = data_dir / "sherlock.json"
-        assert cache_file.exists()
-
-    def test_downloads_when_refresh(self, tmp_path: Path):
-        """When refresh=True, downloads even if cache exists."""
-        data_dir = tmp_path / "data"
-        data_dir.mkdir()
-        cache_file = data_dir / "sherlock.json"
-        cache_file.write_text('{"old": true}', encoding="utf-8")
-
-        new_data = {"NewSite": {"url": "http://new/{}"}}
-        mock_resp = MagicMock()
-        mock_resp.status_code = 200
-        mock_resp.json.return_value = new_data
-        mock_resp.raise_for_status = MagicMock()
-
-        with patch("core.resources_loader._data_dir", return_value=data_dir), \
-             patch("core.resources_loader.httpx.get", return_value=mock_resp):
-            result = load_sherlock_data(refresh=True)
-
-        assert result == new_data
-
-
-# ---------------------------------------------------------------------------
-# load_sherlock_data — download failure
-# ---------------------------------------------------------------------------
-
-class TestLoadSherlockDownloadFailure:
     def test_download_failure_raises(self, tmp_path: Path):
-        """When download fails, exception should propagate (not silently empty)."""
-        data_dir = tmp_path / "data"
-        data_dir.mkdir()
-
         import httpx
-        mock_resp = MagicMock()
-        mock_resp.raise_for_status.side_effect = httpx.HTTPStatusError(
-            "Server Error",
-            request=MagicMock(),
-            response=MagicMock(status_code=500),
+        response = MagicMock()
+        response.raise_for_status.side_effect = httpx.HTTPStatusError(
+            "Server Error", request=MagicMock(), response=MagicMock(status_code=500)
         )
-
-        with patch("core.resources_loader._data_dir", return_value=data_dir), \
-             patch("core.resources_loader.httpx.get", return_value=mock_resp):
-            with pytest.raises(httpx.HTTPStatusError):
-                load_sherlock_data(refresh=False)
+        with patch("core.resources_loader._data_dir", return_value=tmp_path), \
+             patch("core.resources_loader.httpx.get", return_value=response), \
+             pytest.raises(httpx.HTTPStatusError):
+            load_sherlock_data()
 
 
 # ---------------------------------------------------------------------------

@@ -9,9 +9,11 @@ No incluye datasets en el repo; los descarga a `data/` (ignorarlo en git).
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 import httpx
@@ -19,9 +21,11 @@ import httpx
 from core.config import get_user_config_dir
 
 
+SHERLOCK_MANIFEST_COMMIT = "8d04b636979db6f0895c16e2526e7e21f0184526"
+SHERLOCK_MANIFEST_SHA256 = "3fdfc6694c5cd99798881215554b09e617c6d5284a6219fae309882566a9fb30"
 SHERLOCK_MANIFEST_URL = (
-    "https://raw.githubusercontent.com/sherlock-project/sherlock/master/"
-    "sherlock_project/resources/data.json"
+    "https://raw.githubusercontent.com/sherlock-project/sherlock/"
+    f"{SHERLOCK_MANIFEST_COMMIT}/sherlock_project/resources/data.json"
 )
 
 
@@ -76,8 +80,8 @@ def load_sherlock_data(*, refresh: bool = False, url: str = SHERLOCK_MANIFEST_UR
     """Carga el manifest de Sherlock (400+ sitios).
 
     Lógica:
-    - Si existe `data/sherlock.json` y `refresh=False`, lo carga.
-    - Si no existe (o refresh=True), lo descarga desde el repo oficial (raw).
+    - Usa la caché solo si coincide con el SHA-256 fijado.
+    - Descarga y verifica los bytes originales antes de reemplazar la caché.
 
     Devuelve:
     - dict con la estructura del manifest (con `$schema` si viene en el JSON).
@@ -89,7 +93,9 @@ def load_sherlock_data(*, refresh: bool = False, url: str = SHERLOCK_MANIFEST_UR
     out_path = data_dir / "sherlock.json"
 
     if out_path.exists() and not refresh:
-        return json.loads(out_path.read_text(encoding="utf-8"))
+        cached = out_path.read_bytes()
+        if hashlib.sha256(cached).hexdigest() == SHERLOCK_MANIFEST_SHA256:
+            return json.loads(cached)
 
     resp = httpx.get(
         url,
@@ -102,6 +108,19 @@ def load_sherlock_data(*, refresh: bool = False, url: str = SHERLOCK_MANIFEST_UR
     )
     resp.raise_for_status()
 
-    data = resp.json()
-    out_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    content = resp.content
+    if hashlib.sha256(content).hexdigest() != SHERLOCK_MANIFEST_SHA256:
+        raise ValueError("Sherlock manifest SHA-256 mismatch")
+    data = json.loads(content)
+    if not isinstance(data, dict):
+        raise ValueError("Sherlock manifest must be a JSON object")
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=data_dir, delete=False) as temp:
+            temp_path = Path(temp.name)
+            temp.write(content)
+        os.replace(temp_path, out_path)
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
     return data
