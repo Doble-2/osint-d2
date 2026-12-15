@@ -31,7 +31,7 @@ All OSINT-D2 configuration uses the `OSINT_D2_` prefix. Edit your `.env` file:
 
 | Variable | Description | Example |
 |----------|-------------|---------|
-| `OSINT_D2_AI_PROVIDER` | Provider name | `deepseek`, `openai`, `ollama` |
+| `OSINT_D2_AI_PROVIDER` | Provider name | `deepseek`, `anthropic`, `openai`, `ollama` |
 | `OSINT_D2_AI_API_KEY` | API key (not needed for Ollama) | `sk-xxxxxxxx` |
 | `OSINT_D2_AI_BASE_URL` | Provider endpoint (optional) | `http://ollama:11434/v1` |
 | `OSINT_D2_AI_MODEL` | Model to use (optional) | `deepseek-chat` |

@@ -37,8 +37,9 @@ Starts a background investigation and returns immediately.
   "mode": "agent",
   "ai_provider": "deepseek",
   "language": "en",
-  "max_steps": 10,
-  "enable_breach_check": false
+  "max_steps": 6,
+  "enable_breach_check": false,
+  "sensitive_inferences": false
 }
 ```
 
@@ -50,10 +51,11 @@ Starts a background investigation and returns immediately.
 | `phones` | string[] | `[]` | Up to 20 |
 | `trust_anchors` | string[] | `[]` | Up to 50 |
 | `mode` | string | `agent` | `agent` or `phone` |
-| `ai_provider` | string | Configured provider | `deepseek`, `openai`, or `ollama` |
+| `ai_provider` | string | Configured provider | `deepseek`, `anthropic`, `openai`, `groq`, `groq-70b`, `groq-fast`, `openrouter`, `huggingface`, or `ollama` |
 | `language` | string | `es` | `en`, `es`, `pt`, `ar`, or `ru` |
 | `max_steps` | integer | `6` | 1–30 |
 | `enable_breach_check` | boolean | `false` | Requires `OSINT_D2_HIBP_API_KEY` |
+| `sensitive_inferences` | boolean | `false` | Include personality, ideology, and attack-surface sections |
 
 `phone` mode only looks up `phones`, without the AI agent. Choosing a provider other than `OSINT_D2_AI_PROVIDER` runs without `OSINT_D2_AI_API_KEY`, so the key never reaches another service.
 

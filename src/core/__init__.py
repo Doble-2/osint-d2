@@ -11,4 +11,4 @@ try:
     __version__ = version("osint-d2")
 except PackageNotFoundError:
     # Running from source or from the PyInstaller bundle.
-    __version__ = "3.0.0"
+    __version__ = "3.1.0"

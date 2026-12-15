@@ -75,10 +75,13 @@ These are optional. Scans work without them:
 
 The binaries bundle the Python code, but not Chromium or Pango. Scans work right away.
 
-They aren't signed, so your system may warn you. Only continue if you downloaded the file from the project's [Releases](https://github.com/Doble-2/osint-d2/releases):
+For releases with GitHub attestations, verify the downloaded archive before extraction. Replace `FILE` with the archive path.
 
-- **macOS:** after extracting, run `xattr -dr com.apple.quarantine osint-d2`
-- **Windows:** in the SmartScreen window, choose **More info**, then **Run anyway**
+```bash
+gh attestation verify FILE --repo Doble-2/osint-d2
+```
+
+Check the repository, release tag and workflow in the output. If verification fails or an older release lacks an attestation, use pipx or build from reviewed source. Attestations establish archive provenance. The executables still lack native OS signatures and may trigger warnings.
 
 To avoid these warnings, install with pipx or Docker.
 
@@ -108,6 +111,8 @@ Playwright and WeasyPrint require native libraries for headless browser renderin
 
     ```bash
     brew install pango
+    export DYLD_FALLBACK_LIBRARY_PATH="$(brew --prefix)/lib:${DYLD_FALLBACK_LIBRARY_PATH:-$HOME/lib:/usr/local/lib:/usr/lib}"
+    osint-d2 doctor run
     ```
 
 === "Windows"
@@ -138,6 +143,14 @@ Direct scans work without an LLM. Agent Mode needs one, and AI analysis uses it 
     ```env
     OSINT_D2_AI_PROVIDER=deepseek
     OSINT_D2_AI_API_KEY=sk-xxxxxxxxxxxxxxxx
+    ```
+
+=== "Anthropic (Claude)"
+
+    ```env
+    OSINT_D2_AI_PROVIDER=anthropic
+    OSINT_D2_AI_API_KEY=sk-ant-xxxxxxxxxxxxxxxx
+    # Uses https://api.anthropic.com/v1 and claude-haiku-4-5-20251001 by default
     ```
 
 === "OpenAI"

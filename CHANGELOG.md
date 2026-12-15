@@ -5,7 +5,26 @@ All notable changes to OSINT-D2 will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.1.0] — 2026-12-15
+
+### Added
+- 4 open public-API username scanners (**Bluesky**, **Hacker News**, **Docker Hub**, **Hugging Face**), bringing native username sources to 24
+- `anthropic` AI provider preset (`https://api.anthropic.com/v1` · `claude-haiku-4-5-20251001`)
+- Reproducible 50-subject public open-source benchmark harness (`scripts/run_public_benchmark.py`) and [Public Benchmarks](docs/architecture/benchmarks.md) documentation
+- Trust Anchor corroboration for same-account `github_gist`, anchored outbound `x`/`github_user` links, Keybase `verified_proofs`, Dev.to `github_username`, public emails, and personal website hosts
+- UNSEEN / ARCTIC interactive landing page, sample English/Spanish PDF dossiers, and updated documentation theme
+- `osint-d2 doctor install-browser`, and `serve` offers to install Chromium
+- The dashboard can save the AI key
+- `scripts/install-docker.sh` installs with Docker without cloning the repository
+- A workflow to publish to PyPI, and install tests on Linux, macOS, and Windows in CI
+- `osint-d2 purge`, and automatic deletion with `OSINT_D2_REPORT_RETENTION_DAYS`
+- Threat model, acceptable use policy, data flows, and an impact assessment template (drafts pending legal review)
+- CodeQL and gitleaks in CI
+
+### Changed
+- Upgraded `gitlab` (`api/v4/users`), `npm` (`registry.npmjs.org`), `keybase` (`user/lookup.json`), `devto` (structured HTML metadata), and `twitch` (SPA soft-404 rejection)
+- Added automatic public GitHub profile HTML fallback on `403`/`429` rate limits, plus optional `GITHUB_TOKEN` header support
+- Added canonical `evidence_urls` normalization and explicit invalid-citation feedback in `agent_engine.py`, raising clean benchmark completion from 76% to 100%
 
 ### Fixed
 - WeasyPrint's missing-library message no longer corrupts JSON output on stdout

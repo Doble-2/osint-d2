@@ -1,0 +1,30 @@
+{% set sample = 'luz_demo' if es else 'north_demo' %}
+<section class="comparison chapter" id="example" aria-labelledby="question">
+  <div class="question">
+    {{ chapter('01',tr('Fictional case','Caso ficticio')) }}
+    <h2 id="question">{{ tr('One username.<br><em>One person?</em>', 'Un alias.<br><em>¿Una persona?</em>') }}</h2>
+    <p>{{ tr('Two people can pick the same username. Start with a known account and see which details carry over.', 'Dos personas pueden elegir el mismo alias. Parte de una cuenta conocida y comprueba qué datos coinciden.') }}</p>
+    <a class="inline-link" href="{{ root }}architecture/trust-anchors/">{{ tr('How attribution works','Cómo se verifica una coincidencia') }} {{ icon('arrow') }}</a>
+  </div>
+  <div class="trace">
+    <div class="handle">@{{ sample }}</div>
+    <svg class="fork" viewBox="0 0 400 80" preserveAspectRatio="none" fill="none" aria-hidden="true">
+      <path pathLength="1" d="M200 0V8C200 48 100 26 100 80"/>
+      <path pathLength="1" d="M200 0V8C200 48 300 26 300 80"/>
+    </svg>
+    <dl>
+      <div>
+        <dt>{{ icon('github') }} GitHub</dt>
+        <dd>{{ tr('The reference account maintains a tide calendar.', 'La cuenta de referencia publica mapas de senderos.') }}</dd>
+      </div>
+      <div>
+        <dt>{{ icon('reddit') }} Reddit</dt>
+        <dd>{{ tr('The username matches. Nothing else links this account to the project.', 'Coincide el alias. Nada más vincula esta cuenta con los mapas.') }}</dd>
+      </div>
+    </dl>
+    <div class="verdict">
+      <strong>{{ icon('unknown') }}{{ tr('Ownership unconfirmed','Titularidad sin confirmar') }}</strong>
+      <a href="{{ root }}assets/samples/{{ sample }}.pdf#page=3" target="_blank" rel="noopener">{{ tr('See page 3','Ver página 3') }} {{ icon('external') }}</a>
+    </div>
+  </div>
+</section>

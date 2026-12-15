@@ -1,6 +1,6 @@
 # Trust Anchor System
 
-Different people often share a handle. Trust anchors let you declare which accounts are known to belong to your target, so OSINT-D2 can discard profiles that contradict them.
+Different people often share a handle. Trust anchors let you declare which accounts are known to belong to your target, so OSINT-D2 can check other profiles against the available evidence.
 
 !!! example "The problem"
     Scanning `johndoe` finds a GitHub profile for John Doe, a Pinterest profile for Marco Bianchi, and a Kaggle profile for Li Wei (all fictitious). Without anchors, an agent might merge them into one person.
@@ -22,74 +22,43 @@ osint-d2 agent johndoe --trust github:johndoe --trust email:john@example.com
 
 Signals from several anchors are merged into a single reference identity.
 
-### 2. Build the reference identity
+### 2. Interpret the evidence
 
-```
-TrustAnchor("github", "johndoe")
-    → Find the scanned profile for github.com/johndoe
-    → Extract: name="John Doe", location="Lisbon"
-    → Extract: bio keywords = ["python", "security"]
-    → Extract: avatar hash = md5(avatar_url)[:12]
+A declared account is an anchor (`1.0`). Its observed profile supplies a name, public email addresses (including `other_emails`), location, biography, avatar URL, linked X/Twitter handle (`twitter_username`), and personal website hosts (`blog`, `website`, `other_websites`). An email anchor supplies only the email address.
 
-TrustAnchor("email", "john@example.com")
-    → Split the local part into a name, if possible
-    → Add to reference emails
-```
+Candidates are assigned to explicit evidence tiers (not probabilities):
 
-Email anchors use a heuristic name splitter:
+| Tier | Identity Status | Qualifying Evidence |
+|---|---|---|
+| `1.0` | `anchored` | Account explicitly declared via `--trust` |
+| `0.85` | `corroborated` | Platform-verified cryptographic proof pointing to an anchor (e.g., Keybase `verified_proofs`) |
+| `0.75` | `corroborated` | Same-account GitHub Gist (`github_gist`), or an outbound X/Twitter handle declared on an anchored profile |
+| `0.5` | `corroborated` | Exact email match (including `npm` maintainer emails), or full name match plus at least one signal: normalized location, avatar URL hash, ≥2 shared bio keywords, matching linked `github_username` (e.g., Dev.to), or shared personal website domain |
+| `0.0` | `unconfirmed` | Shared handle alone or matching name without corroboration (e.g., an unrelated npm maintainer sharing a handle) |
 
-| Email | Extracted name |
-|-------|---------------|
-| `janelle.rivera@example.com` | janelle rivera |
-| `john_doe@example.com` | john doe |
-| `janellerivera@example.com` | janelle rivera *(with the username hint `xjanelle`)* |
+Generic social hosts (`github.com`, `x.com`, `vercel.com`, etc.) are excluded from personal website host matching so sharing a platform domain does not trigger false corroboration.
 
-Known usernames from other anchors serve as hints: finding `janelle` inside `janellerivera` splits it into two names.
+Direct scans with anchors mark uncorroborated matches as discarded. The agent retains them with annotations. A discarded profile may still exist and may even belong to the person.
 
-### 3. Verify profiles
+## Offline & Public Benchmarks
 
-Each discovered profile is compared with the reference using weighted signals:
+Run the offline synthetic regression suite from a development checkout:
 
-| Signal | Weight | What it checks |
-|--------|--------|---------------|
-| **Name** | 40% | Display name vs. reference names. Exact match = 40 points, partial overlap = 20–40. |
-| **Bio keywords** | 30% | Keyword overlap with trusted bios. 50%+ overlap = full score. |
-| **Avatar** | 20% | MD5 of the image URL matches a reference avatar hash. |
-| **Location** | 10% | Substring match against reference locations. |
-
-Profiles below **30% confidence** are flagged as false positives.
-
-### 4. Detect name contradictions
-
-A different surname is a hard contradiction, because it usually means a different person:
-
-```
-Reference names: {"janelle rivera"}
-Profile name:    "janelle castro"
-    → Overlap: {"janelle"} ✓
-    → Contradiction: {"castro"} ✗ (not in any reference name)
-    → Hard contradiction (len("castro") >= 4) → score = 0
-    → Verdict: FALSE POSITIVE
+```bash
+poetry run python -m pytest -q -s tests/test_attribution_benchmark.py
 ```
 
----
+The synthetic fixture compares eight fictional profiles with one declared account (anchor excluded) to catch regressions in the core attribution rules.
 
-## In Agent Mode
+| Metric | Calculation | Baseline |
+|---|---|---|
+| Precision | Correct attributions / accepted profiles | 2/3 (66.7%) |
+| Recall | Correct attributions / actual matches | 2/4 (50%) |
+| False positive rate | Incorrect attributions / unrelated profiles | 1/4 (25%) |
 
-The agent's first message includes a `TRUSTED SOURCES` block:
+A namesake in the same city passes. A genuine owner who moved and another with a private profile fail. These deliberately ambiguous examples cannot estimate accuracy on real populations, source availability, or AI output.
 
-```
-TRUSTED SOURCES (user-verified data):
-- VERIFIED GITHUB account: @johndoe
-- VERIFIED EMAIL: john@example.com
-
-IMPORTANT: Use these as ground truth. If a profile on another
-network has a different name/surname than what these sources
-suggest, that profile likely belongs to a DIFFERENT PERSON.
-Do NOT conflate identities.
-```
-
----
+For end-to-end telemetry across **50 real public open-source maintainers** using the autonomous agent, see [Public Benchmarks](benchmarks.md).
 
 ## Where to Use Them
 

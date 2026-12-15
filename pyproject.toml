@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "osint-d2"
-version = "3.0.0"
+version = "3.1.0"
 description = "Modern OSINT platform for identity investigation: AI-powered agent, web dashboard, and PDF dossier generation."
 authors = ["Doble-2"]
 license = "MIT"

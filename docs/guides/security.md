@@ -43,7 +43,7 @@ Profiles and web pages are written by third parties, and may try to manipulate t
 ### Known limits
 
 - **DNS rebinding:** a hostname that changes its answer between the check and the request can bypass the SSRF check.
-- **External requests in PDFs:** rendering a dossier fetches its fonts from Google Fonts and the avatars of the profiles found, which reveals your IP address to those servers.
+- **External requests in PDFs:** fonts are bundled locally. Loading remote avatars may reveal your IP address to image hosts.
 
 ## Responsible use
 

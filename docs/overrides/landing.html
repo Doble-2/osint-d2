@@ -1,0 +1,317 @@
+{% set es = page.meta.lang == "es" %}
+{% set root = "../" if es else "./" %}
+{% set repo = config.repo_url %}
+{% macro tr(en, spanish) %}{{ spanish if es else en }}{% endmacro %}
+{% from "landing-icons.html" import icon %}
+{% macro wordmark() %}<a class="wordmark" href="#top"><img src="{{ root }}assets/mark-ice.svg" width="44" height="44" alt="">OSINT-D2</a>{% endmacro %}
+{% macro chapter(number, title) %}<small class="chapter-label"><span>{{ number }}</span>{{ title }}</small>{% endmacro %}
+<!doctype html>
+<html lang="{{ page.meta.lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OSINT-D2 — {{ tr("Discover the unseen", "Descubre lo que no es evidente") }}</title>
+  <meta name="description" content="{{ tr('Explore public evidence and preview OSINT-D2 reports before installing the open-source toolkit.', 'Explora evidencias públicas y consulta informes de OSINT-D2 antes de instalar esta herramienta de código abierto.') }}">
+  <meta name="theme-color" content="#101820">
+  <meta property="og:image" content="{{ config.site_url.rstrip('/') }}/assets/social-preview.png">
+  <link rel="alternate" hreflang="es" href="{{ config.site_url.rstrip('/') }}/es/">
+  <link rel="alternate" hreflang="en" href="{{ config.site_url.rstrip('/') }}/">
+  <link rel="canonical" href="{{ page.canonical_url }}">
+  <link rel="icon" href="{{ root }}assets/favicon.png">
+  <link rel="stylesheet" href="{{ root }}stylesheets/brand.css">
+  <link rel="stylesheet" href="{{ root }}stylesheets/landing.css?v=6">
+  <noscript><style>.pager,.views,.bench-tabs,#copy,#paper span,#screen span{display:none!important}.case button{pointer-events:none}.bench-bars i{transform:scaleX(var(--pct,1))!important}</style></noscript>
+  <script defer src="{{ root }}assets/field.js?v=6"></script>
+  <script defer src="{{ root }}assets/landing.js?v=6"></script>
+</head>
+<body id="top">
+<a class="skip" href="#reports">{{ tr('Skip to sample reports','Ir a los informes') }}</a>
+<main>
+  <div class="story">
+    <div class="stage">
+      <canvas class="field" aria-hidden="true"></canvas>
+      {% macro sections() %}
+        <a href="#example">{{ tr('Case study','Caso práctico') }}</a>
+        <a href="#reports">{{ tr('Reports','Informes') }}</a>
+        <a href="#workspace">{{ tr('Dashboard','Panel') }}</a>
+        <a href="#benchmarks">{{ tr('Benchmarks','Benchmarks') }}</a>
+        <a href="{{ root }}getting-started/quickstart/">{{ tr('Docs','Guía') }} {{ icon('external') }}</a>
+      {% endmacro %}
+      <header>
+        {{ wordmark() }}
+        <nav class="sections" aria-label="{{ tr('Sections','Secciones') }}">{{ sections() }}</nav>
+        <div class="tools">
+          <a class="repo" href="{{ repo }}" aria-label="GitHub">{{ icon('github') }}</a>
+          <a class="locale" href="{{ root }}{{ '' if es else 'es/' }}" lang="{{ 'en' if es else 'es' }}" hreflang="{{ 'en' if es else 'es' }}" aria-label="{{ 'English' if es else 'Español' }}">{{ icon('language') }}{{ 'EN' if es else 'ES' }}</a>
+          <a class="outline" href="#install">{{ icon('terminal') }}{{ tr('Install','Instalar') }}</a>
+          <button class="menu-toggle" popovertarget="menu" aria-label="{{ tr('Open menu','Abrir menú') }}">{{ icon('menu') }}</button>
+        </div>
+        <nav id="menu" popover aria-label="{{ tr('Menu','Menú') }}">
+          <div>{{ wordmark() }}<button popovertarget="menu" popovertargetaction="hide" aria-label="{{ tr('Close menu','Cerrar menú') }}">{{ icon('close') }}</button></div>
+          {{ sections() }}
+          <a href="{{ repo }}">{{ icon('github') }} GitHub {{ icon('external') }}</a>
+        </nav>
+      </header>
+      <section class="hero">
+        <div class="intro">
+          <small>{{ tr('Open-source intelligence toolkit','Inteligencia de fuentes abiertas') }}</small>
+          <h1>{{ tr('Discover<br>the <em>unseen.</em>', 'Descubre lo que<br><em>no es evidente.</em>') }}</h1>
+          <p>{{ tr('Connect public profiles, rule out namesakes and share the evidence behind every finding.', 'Relaciona perfiles públicos, descarta homónimos y comparte las evidencias de cada hallazgo.') }}</p>
+        </div>
+        <div class="insight" aria-hidden="true">
+          <h2>{{ tr('See the <em>triangle?</em>', '¿Ves el <em>triángulo?</em>') }}</h2>
+          <p>{{ tr('Your eyes fill in the gaps. A shared username can be just as convincing. What evidence supports that link?', 'Tu mirada completa lo que falta. Un alias compartido puede ser igual de convincente. ¿Qué evidencia respalda la conexión?') }}</p>
+        </div>
+        <a class="action" href="#reports">{{ tr('Explore sample reports','Ver informes de ejemplo') }} <span aria-hidden="true">↓</span></a>
+      </section>
+      <img class="art" src="{{ root }}assets/mark-ice.svg" alt="" aria-hidden="true">
+      <div class="legend">
+        <a href="#alignment"><span aria-hidden="true">↓</span><span class="first-label">{{ tr('Scroll to connect','Desliza para conectar') }}</span><span class="next-label">{{ tr('Read the cases','Explorar casos') }}</span></a>
+        <div class="measure" aria-hidden="true"><i></i></div>
+        <span>{{ tr('Open source','Código abierto') }} · MIT</span>
+      </div>
+    </div>
+    <div id="alignment"></div>
+  </div>
+  {% include "case-study.html" %}
+  {% set first = "luz_demo" if es else "north_demo" %}
+  {% set cases = [
+    ('north_demo','EN',tr('A shared email address','Un correo compartido'),tr('English','Inglés')),
+    ('luz_demo','ES',tr('One alias, two profiles','Un alias, dos perfiles'),tr('Spanish','Español'))
+  ] %}
+  {% macro pager() %}
+    <div class="pager" role="group" aria-label="{{ tr('Report pages','Páginas del informe') }}">
+      <button data-step="-1" disabled aria-label="{{ tr('Previous page','Página anterior') }}">{{ icon('back') }}</button>
+      <span aria-live="polite"><b>01</b> / 09</span>
+      <button data-step="1" aria-label="{{ tr('Next page','Página siguiente') }}">{{ icon('next') }}</button>
+    </div>
+  {% endmacro %}
+  <section id="reports" class="spread chapter" data-theme="light" aria-labelledby="reports-heading">
+    <div class="copy">
+      {{ chapter('02',tr('Sample reports','Informes de ejemplo')) }}
+      <h2 id="reports-heading">{{ tr('Inside the report.', 'El informe por dentro.') }}</h2>
+      <p>{{ tr('Read two fictional investigations from cover to conclusion. Each PDF was exported with OSINT-D2.', 'Explora dos investigaciones ficticias de principio a fin. Ambos PDF se generaron con OSINT-D2.') }}</p>
+      <div class="cases">
+      {% for id, lang, title, language in (cases|reverse if es else cases) %}
+        <div class="case">
+          <button type="button" data-case="{{ id }}" aria-pressed="{{ 'true' if loop.first else 'false' }}" aria-controls="paper">
+            <span class="radio"></span><span>{{ title }}<small>{{ language }} · 9 {{ tr('pages','páginas') }}</small></span>
+          </button>
+          <a target="_blank" rel="noopener" href="{{ root }}assets/samples/{{ id }}.pdf" aria-label="{{ title }} · PDF">PDF {{ icon('external') }}</a>
+        </div>
+      {% endfor %}
+      </div>
+      <a class="action download" href="{{ root }}assets/samples/{{ first }}.pdf" download>{{ icon('download') }}{{ tr('Download PDF','Descargar PDF') }}</a>
+    </div>
+    <div class="viewer">
+      <a id="paper" href="{{ root }}assets/samples/{{ first }}.pdf" target="_blank" rel="noopener" aria-label="{{ tr('Enlarge report','Ampliar informe') }}">
+        <img src="{{ root }}assets/samples/{{ first }}-1.webp" width="774" height="1095" loading="lazy" alt="{{ tr('Sample report','Informe de ejemplo') }}">
+        <span>{{ icon('expand') }}</span>
+      </a>
+      {{ pager() }}
+    </div>
+  </section>
+  {% set views = [
+    ('graph','graph',tr('Graph','Grafo'),tr('See which profiles share a username or a public reference.', 'Identifica qué perfiles comparten alias o referencias públicas.')),
+    ('timeline','timeline',tr('Timeline','Cronología'),tr('Retrace the steps and inspect the evidence behind each connection.', 'Repasa cada paso y consulta qué evidencia respalda cada conexión.')),
+    ('report','file',tr('Report','Informe'),tr('Review findings and unresolved questions before sharing a report.', 'Revisa los hallazgos y las dudas pendientes antes de compartir el informe.'))
+  ] %}
+  <section class="workspace chapter" id="workspace" aria-labelledby="workspace-heading">
+    <div class="workspace-head">
+      <div>
+        {{ chapter('03',tr('Local dashboard','Panel local')) }}
+        <h2 id="workspace-heading">{{ tr('Follow the <em>evidence.</em>', 'Sigue las <em>pistas.</em>') }}</h2>
+      </div>
+      <a class="inline-link" href="{{ root }}guides/web-dashboard/">{{ tr('Dashboard guide','Guía del panel') }} {{ icon('arrow') }}</a>
+    </div>
+    <div class="views" role="group" aria-label="{{ tr('Dashboard views','Vistas del panel') }}">
+      {% for id,glyph,label,caption in views %}
+      <button data-view="{{ id }}" data-caption="{{ caption }}" aria-controls="screen" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ icon(glyph) }}{{ label }}</button>
+      {% endfor %}
+    </div>
+    <figure>
+      <a id="screen" href="{{ root }}assets/dashboard-graph.png" aria-label="{{ tr('Enlarge dashboard','Ampliar panel') }}">
+        <img loading="lazy" width="1440" height="900" src="{{ root }}assets/dashboard-graph.png" alt="{{ views[0][3] }}">
+        {# Trace the existing connections in the 1440 × 900 dashboard captures. #}
+        <svg class="evidence" viewBox="0 0 1440 900" fill="none" aria-hidden="true">
+          <g class="graph">
+            <rect x="404" y="407" width="141" height="46" rx="5"/>
+            <path pathLength="1" d="M545 430 604 441"/>
+            <rect x="605" y="407" width="140" height="68" rx="5"/>
+            <path pathLength="1" d="M745 441 805 433"/>
+            <rect x="806" y="407" width="140" height="52" rx="5"/>
+            <path pathLength="1" d="M946 433 1006 430"/>
+            <rect x="1006" y="407" width="140" height="46" rx="5"/>
+            <path pathLength="1" d="M1146 430 1206 433 M1146 430C1176 430 1176 498 1206 498 M1146 430C1176 430 1176 559 1206 559 M1146 430C1176 430 1176 620 1206 620"/>
+            <rect class="end" x="1206" y="407" width="141" height="51" rx="5"/>
+            <rect class="end" x="1206" y="474" width="141" height="46" rx="5"/>
+            <rect class="end" x="1206" y="536" width="141" height="45" rx="5"/>
+            <rect class="end" x="1206" y="597" width="141" height="46" rx="5"/>
+          </g>
+          <g class="timeline">
+            <circle cx="504" cy="259" r="11"/>
+            <path pathLength="1" d="M504 270V382"/>
+            <circle cx="504" cy="393" r="11"/>
+            <path pathLength="1" d="M504 404V510"/>
+            <circle cx="504" cy="521" r="11"/>
+          </g>
+          <g class="report">
+            <rect x="496" y="240" width="820" height="155" rx="14"/>
+            <rect x="496" y="411" width="820" height="319" rx="14"/>
+          </g>
+        </svg>
+        <span>{{ icon('expand') }}</span>
+      </a>
+      <figcaption><span aria-live="polite">{{ views[0][3] }}</span><small>{{ tr('Fictional data','Datos ficticios') }}</small></figcaption>
+    </figure>
+  </section>
+  {% set bench_bars = [
+    ('GitHub (anchor + HTML fallback)', 'GitHub (ancla + fallback HTML)', '50 / 50', '1.00'),
+    ('GitHub Gist (same account)', 'GitHub Gist (misma cuenta)', '50 / 50', '1.00'),
+    ('X / Twitter (linked from anchor)', 'X / Twitter (enlace desde ancla)', '37 / 50', '0.74'),
+    ('npm Registry API (0% blocked)', 'API pública npm (0% bloqueado)', '32 / 50', '0.64'),
+    ('Dev.to (corroborated)', 'Dev.to (corroborado)', '23 / 29', '0.79'),
+    ('Keybase (cryptographic proofs)', 'Keybase (pruebas criptográficas)', '21 / 34', '0.62'),
+    ('Twitch (soft-404 filtered)', 'Twitch (soft-404 filtrado)', '7 / 50', '0.14')
+  ] %}
+  {% set bench_deltas = [
+    (tr('Clean agent finish','Cierre limpio del agente'), '76%', '100%', '+24 pp'),
+    (tr('Corroborated links','Vínculos corroborados'), '4', '175', '43.8×'),
+    (tr('p95 latency','Latencia p95'), '61.8 s', '43.0 s', '−30%'),
+    (tr('Cited URLs / report','URLs citadas / informe'), '3.7', '5.5', '+48%')
+  ] %}
+  {% set bench_cohort = [
+    ('@rauchg', 'Guillermo Rauch', '29.0 s', '4', '5', '0.95'),
+    ('@torvalds', 'Linus Torvalds', '20.6 s', '4', '1', '0.95'),
+    ('@gvanrossum', 'Guido van Rossum', '25.1 s', '6', '3', '0.95'),
+    ('@tiangolo', 'Sebastián Ramírez', '26.7 s', '4', '4', '0.95'),
+    ('@karpathy', 'Andrej Karpathy', '34.6 s', '6', '3', '0.95'),
+    ('@sindresorhus', 'Sindre Sorhus', '29.1 s', '3', '7', '0.95'),
+    ('@kentcdodds', 'Kent C. Dodds', '39.1 s', '4', '6', '0.95'),
+    ('@dhh', 'David H. Hansson', '21.0 s', '5', '3', '0.95'),
+    ('@feross', 'Feross Aboukhadijeh', '28.7 s', '5', '4', '0.95'),
+    ('@bagder', 'Daniel Stenberg', '20.4 s', '4', '2', '0.98')
+  ] %}
+  <section class="benchmarks chapter" id="benchmarks" aria-labelledby="benchmarks-heading">
+    <div class="workspace-head">
+      <div>
+        {{ chapter('04',tr('Public benchmark','Benchmark público')) }}
+        <h2 id="benchmarks-heading">{{ tr('50 public profiles. <em>Measured.</em>', '50 perfiles públicos. <em>Medidos.</em>') }}</h2>
+        <p>{{ tr('Autonomous agent benchmark across 50 public open-source maintainers with one GitHub trust anchor and zero stored dossiers.', 'Evaluación del agente autónomo sobre 50 referentes open-source con una sola cuenta ancla en GitHub y sin guardar dossiers.') }}</p>
+      </div>
+      <a class="inline-link" href="{{ root }}architecture/benchmarks/">{{ tr('Full benchmark breakdown','Informe completo del benchmark') }} {{ icon('arrow') }}</a>
+    </div>
+    <dl class="bench-kpis">
+      <div>
+        <dt>{{ tr('Completed & named','Completados y resueltos') }}</dt>
+        <dd><strong>50<em>/50</em></strong><span>{{ tr('0 failures · 100% real names','0 fallos · 100% nombres reales') }}</span></dd>
+      </div>
+      <div>
+        <dt>{{ tr('Clean agent finish','Cierre limpio del agente') }}</dt>
+        <dd><strong>100<em>%</em></strong><span>{{ tr('Up from 76% (+24 pp)','Sube desde 76% (+24 pp)') }}</span></dd>
+      </div>
+      <div>
+        <dt>{{ tr('Median latency','Latencia mediana') }}</dt>
+        <dd><strong>27.9<em>s</em></strong><span>{{ tr('p95 43.0 s · avg 4.9 steps','p95 43.0 s · 4.9 pasos prom.') }}</span></dd>
+      </div>
+      <div>
+        <dt>{{ tr('Corroborated links','Vínculos corroborados') }}</dt>
+        <dd><strong>175</strong><span>{{ tr('43.8× vs baseline (4 → 175)','43.8× frente a base (4 → 175)') }}</span></dd>
+      </div>
+    </dl>
+    <div class="views bench-tabs" role="group" aria-label="{{ tr('Benchmark views','Vistas del benchmark') }}">
+      <button type="button" data-bench="signals" aria-pressed="true" aria-controls="bench-panel">{{ icon('graph') }}{{ tr('Signal & hardening','Señales y mejoras') }}</button>
+      <button type="button" data-bench="cohort" aria-pressed="false" aria-controls="bench-panel">{{ icon('timeline') }}{{ tr('Cohort sample (50)','Muestra (50 perfiles)') }}</button>
+    </div>
+    <div id="bench-panel" class="bench-panel" data-tab="signals">
+      <div class="bench-view bench-signals">
+        <div class="bench-bars">
+          {% for label_en, label_es, stat, pct in bench_bars %}
+          <div class="bench-row">
+            <div class="bench-meta"><span>{{ tr(label_en, label_es) }}</span><b>{{ stat }}</b></div>
+            <div class="bench-track" aria-hidden="true"><i style="--pct:{{ pct }}"></i></div>
+          </div>
+          {% endfor %}
+        </div>
+        <aside class="bench-delta">
+          <h3>{{ tr('Before → After hardening','Antes → Después de optimizar') }}</h3>
+          <dl>
+            {% for label, before, after, gain in bench_deltas %}
+            <div>
+              <dt>{{ label }}</dt>
+              <dd><s>{{ before }}</s> → <strong>{{ after }}</strong><em>{{ gain }}</em></dd>
+            </div>
+            {% endfor %}
+          </dl>
+          <p class="bench-note">{{ tr('Unconfirmed namesakes stay isolated (e.g., an npm squatter on @torvalds is kept unconfirmed instead of falsely attributed).','Los homónimos sin evidencia quedan aislados (p. ej., una cuenta ajena en npm con el alias @torvalds queda sin confirmar).') }}</p>
+        </aside>
+      </div>
+      <div class="bench-view bench-cohort">
+        <div class="cohort-grid">
+          {% for handle, name, sec, steps, corr, conf in bench_cohort %}
+          <div class="cohort-item">
+            <div class="cohort-head"><strong>{{ handle }}</strong><em>{{ conf }}</em></div>
+            <span class="cohort-name">{{ name }}</span>
+            <div class="cohort-stats"><span>{{ sec }}</span><span>{{ steps }} {{ tr('steps','pasos') }}</span><span>{{ corr }} {{ tr('verified','corrob.') }}</span></div>
+          </div>
+          {% endfor %}
+        </div>
+        <p class="bench-footnote">{{ tr('+40 more public open-source maintainers (@antirez, @gaearon, @yyx990803, @mitchellh, @Rich-Harris, @simonw, @mitsuhiko, @jvns, @antfu, @FiloSottile…) · Claude Haiku 4.5 · Aggregate telemetry only.','+40 referentes open-source adicionales (@antirez, @gaearon, @yyx990803, @mitchellh, @Rich-Harris, @simonw, @mitsuhiko, @jvns, @antfu, @FiloSottile…) · Claude Haiku 4.5 · Solo telemetría agregada.') }}</p>
+      </div>
+    </div>
+  </section>
+  <section class="start chapter" id="install" data-theme="light" aria-labelledby="install-heading">
+    <div>
+      {{ chapter('05',tr('Installation','Instalación')) }}
+      <h2 id="install-heading">{{ tr('Run it locally.', 'En tu equipo.') }}</h2>
+      <p>{{ tr('Install the CLI and dashboard together. Direct scans work without an AI key.', 'Instala el CLI y el panel web en un solo paso. Las consultas directas funcionan sin clave de IA.') }}</p>
+      <a class="inline-link" href="{{ root }}getting-started/installation/">{{ tr('Full installation guide','Guía de instalación') }} {{ icon('arrow') }}</a>
+    </div>
+    <div class="setup">
+      <div class="terminal" data-theme="dark">
+        <div>{{ icon('terminal') }} pipx <button id="copy" data-done="{{ tr('Copied','Copiado') }}" data-error="{{ tr('Select and copy','Selecciona y copia') }}">{{ icon('copy') }}<span aria-live="polite">{{ tr('Copy','Copiar') }}</span></button></div>
+        <code>pipx install git+https://github.com/Doble-2/osint-d2.git</code>
+      </div>
+      <p>{{ tr('Requires Python 3.11+, Git and pipx.', 'Necesitas Python 3.11+, Git y pipx.') }} <a href="{{ root }}guides/docker/">{{ tr('Use Docker','Usar Docker') }} {{ icon('external') }}</a></p>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="foot-main">
+    <div class="foot-brand">{{ wordmark() }}<p>{{ tr('Discover the unseen.', 'Descubre lo que no es evidente.') }}</p></div>
+    <div>
+      <h3>{{ tr('Explore','Explorar') }}</h3>
+      <a href="#example">{{ tr('Case study','Caso práctico') }}</a>
+      <a href="#reports">{{ tr('Sample reports','Informes de ejemplo') }}</a>
+      <a href="#workspace">{{ tr('Dashboard','Panel web') }}</a>
+      <a href="#benchmarks">{{ tr('Benchmarks','Benchmarks') }}</a>
+    </div>
+    <div>
+      <h3>{{ tr('Resources','Recursos') }}</h3>
+      <a href="{{ root }}getting-started/quickstart/">{{ tr('Quick start','Primeros pasos') }}</a>
+      <a href="{{ root }}guides/cli-reference/">{{ tr('CLI reference','Guía de la terminal') }}</a>
+      <a href="{{ root }}contributing/development/">{{ tr('Contribute','Contribuir') }}</a>
+    </div>
+    <div>
+      <h3>{{ tr('Project','Proyecto') }}</h3>
+      <a href="{{ repo }}">GitHub {{ icon('external') }}</a>
+      <a href="{{ root }}guides/security/">{{ tr('Responsible use','Uso responsable') }}</a>
+      <a href="{{ root }}legal/data-flows/">{{ tr('Data flows','Flujo de datos') }}</a>
+    </div>
+  </div>
+  <div class="foot-end">
+    <a href="{{ repo }}/blob/main/LICENSE">{{ tr('Open source · MIT License','Código abierto · Licencia MIT') }}</a>
+    <a href="#top">{{ tr('Back to top','Volver arriba') }} {{ icon('up') }}</a>
+  </div>
+</footer>
+<dialog id="preview" aria-labelledby="preview-label">
+  <div class="preview-bar">
+    <span id="preview-label"></span>
+    {{ pager() }}
+    <button class="zoom-preview" aria-pressed="false" aria-label="{{ tr('Zoom','Ampliación') }}">{{ icon('zoom') }}</button>
+    <button class="close-preview" aria-label="{{ tr('Close preview','Cerrar vista previa') }}">{{ icon('close') }}</button>
+  </div>
+  <div class="preview-body" tabindex="0" role="region" aria-labelledby="preview-label"><img alt=""></div>
+</dialog>
+</body>
+</html>

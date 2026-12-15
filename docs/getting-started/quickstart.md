@@ -2,6 +2,8 @@
 
 This tutorial takes you from installation to your first result, then to an AI-assisted investigation. Direct scans need no API key.
 
+Preview a complete fictional case before installing anything. Open the [English PDF](../assets/samples/north_demo.pdf) or the [Spanish PDF](../assets/samples/luz_demo.pdf).
+
 !!! warning "Before you start"
     Only investigate where you have a lawful basis and, where required, authorization. Practice on a username of your own. See [Security & Responsible Use](../guides/security.md).
 
@@ -21,14 +23,14 @@ The table shows what works, and what to do about anything that doesn't. A missin
 osint-d2 scan your-username
 ```
 
-You get a table with one row per source: `Exists` says whether the profile was found. Expect some false positives, because other people may use the same handle.
+Read **Scan** for the source response and **Attribution** for evidence of ownership. An observed account (`OBS`) can still be an unconfirmed candidate (`REV`). A blocked request (`LIM`) leaves the account’s existence unresolved.
 
 !!! tip "If a source shows an error"
     Some platforms block automated requests. The scan continues with the others, and the error appears in that row.
 
-## 3. Remove false positives
+## 3. Check ownership against a known account
 
-Tell OSINT-D2 which account you know is yours. Profiles that contradict it are discarded:
+Declare an account you control. The scan discards matches that lack [corroboration](../architecture/trust-anchors.md), including some genuine accounts with sparse profiles.
 
 ```bash
 osint-d2 scan your-username --trust github:your-username

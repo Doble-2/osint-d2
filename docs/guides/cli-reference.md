@@ -14,8 +14,8 @@ Exit codes: `0` success, `1` failure, `2` invalid usage, `130` interrupted. Resu
 |------|-------|-------------|
 | `--language` | `-l` | Output language: `en`, `es`, `pt`, `ar`, `ru` |
 | `--export-json` | | Export results as JSON to `reports/` |
-| `--export-pdf` | | Export a classified-style PDF dossier to `reports/` |
-| `--ai-provider` | | AI provider preset: `deepseek`, `openai`, `groq`, `groq-70b`, `groq-fast`, `openrouter`, `huggingface`, `ollama` |
+| `--export-pdf` | | Export an editorial PDF dossier to `reports/` |
+| `--ai-provider` | | AI provider preset: `deepseek`, `anthropic`, `openai`, `groq`, `groq-70b`, `groq-fast`, `openrouter`, `huggingface`, `ollama` |
 | `--ai-key` | | AI API key for that provider (prefer `osint-d2 doctor setup-ai`, because arguments end up in shell history) |
 | `--ai-save` / `--no-ai-save` | | Save the provider and key to the user config. Off by default |
 | `--proxy` | | Override proxy mode: `residential`, `datacenter` |

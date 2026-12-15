@@ -2,38 +2,31 @@
 
 Thanks for your interest in contributing! Here's how to get started.
 
-## Development Setup
+## Development setup
+
+Use Python 3.11 or later and Poetry. Install the [native PDF libraries](docs/getting-started/installation.md#system-dependencies) before running the full suite. On macOS, set the Homebrew library path in the shell running the tests.
 
 ```bash
-# Clone and enter the project
 git clone https://github.com/Doble-2/osint-d2.git
 cd osint-d2
-
-# Install with Poetry (recommended)
 poetry install
 poetry run osint-d2 doctor install-browser
-
-# Or with pip
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e .
-pip install pytest pytest-asyncio ruff
-
-# Run the test suite
-poetry run pytest tests/ -v
-
-# Run the linter
-poetry run ruff check .
+poetry run python -m pytest tests/ -v
+poetry run ruff check src tests
 ```
 
-## Docker Development
+The [synthetic attribution benchmark](docs/architecture/trust-anchors.md#offline-evaluation) runs without credentials, Chromium or Pango.
+
+## Docker development
+
+Compose pulls the published image by default. To try your local changes, build the runtime image and run it on loopback.
 
 ```bash
-# Build and run locally
-docker compose up --build
-
-# Run tests inside the container
-docker compose exec osint-d2 pytest tests/ -v
+docker build -t osint-d2:local .
+docker run --rm -p 127.0.0.1:8000:8000 osint-d2:local
 ```
+
+Run tests from the checkout using Poetry. The runtime image omits the test suite and development dependencies.
 
 ## Project Structure
 

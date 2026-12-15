@@ -1,54 +1,31 @@
-<p align="center">
-  <img src="https://raw.githubusercontent.com/Doble-2/osint-d2/main/docs/assets/dashboard-report.png" alt="OSINT-D2 dashboard showing a finished investigation with demo data" width="800" />
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/assets/readme-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="brand/assets/readme-light.svg">
+  <img src="brand/assets/readme-light.svg" alt="OSINT-D2 — Discover the unseen" width="100%">
+</picture>
 
-<h1 align="center">OSINT-D2</h1>
-
 <p align="center">
-  <strong>Investigate public identity data with an AI agent that follows leads and documents its evidence.</strong>
+  <strong>Open-source intelligence toolkit</strong> — investigate public identity data, separate candidate matches from namesakes, and document verifiable evidence.
 </p>
 
 <p align="center">
   <a href="https://github.com/Doble-2/osint-d2/actions/workflows/ci.yml"><img src="https://github.com/Doble-2/osint-d2/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/Doble-2/osint-d2/releases"><img src="https://img.shields.io/github/v/release/Doble-2/osint-d2" alt="Latest release" /></a>
-  <a href="https://osint-d2.angelcalderon.dev"><img src="https://img.shields.io/badge/Docs-osint--d2.angelcalderon.dev-2dd4bf?logo=readthedocs&logoColor=white" alt="Docs" /></a>
-  <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python 3.11+" />
-  <a href="https://github.com/Doble-2/osint-d2/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-success" alt="MIT license" /></a>
+  <a href="https://github.com/Doble-2/osint-d2/releases"><img src="https://img.shields.io/github/v/release/Doble-2/osint-d2?color=245B7A" alt="Latest release" /></a>
+  <a href="https://osint-d2.angelcalderon.dev"><img src="https://img.shields.io/badge/Docs-osint--d2.angelcalderon.dev-245B7A" alt="Documentation" /></a>
+  <img src="https://img.shields.io/badge/Python-3.11%2B-253745" alt="Python 3.11+" />
+  <a href="https://github.com/Doble-2/osint-d2/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-253745" alt="MIT license" /></a>
 </p>
 
 > [!IMPORTANT]
-> **Use OSINT-D2 only for lawful, authorized investigations.** It collects and infers information about people. Privacy law can apply even to public data, results can be wrong, and scan results are sent to your AI provider unless you use Ollama. Read [Security & Responsible Use](https://osint-d2.angelcalderon.dev/guides/security/) first.
+> **Use OSINT-D2 only for lawful, authorized investigations.** Privacy law can apply even to public data, automated hits can be false positives, and AI features send identifiers and evidence to the configured model endpoint. Even with local **Ollama**, scans contact public sources. See [data flows](docs/legal/data-flows.md). Read [Security & Responsible Use](https://osint-d2.angelcalderon.dev/guides/security/) first.
 
-OSINT-D2 is a command-line tool and local web dashboard for security researchers, journalists, and OSINT analysts. Give it a username, email, or phone number, and it checks public sources, separates likely matches from namesakes, and produces a report you can verify.
-
-## What it does
-
-| | |
-|---|---|
-| **Agent investigations** | An LLM chooses which tools to run, follows new leads such as emails and websites, and writes a report. |
-| **Direct scans** | 20 username scanners and 4 email scanners, with optional [Sherlock](https://github.com/sherlock-project/sherlock) (about 470 sites) and site lists. No AI needed. |
-| **False-positive filtering** | Declare accounts you already trust (`--trust github:johndoe`). Other profiles are scored on name, bio, avatar, and location, and contradictions are discarded. |
-| **Identity correlation** | Compares avatars with perceptual hashing and writing style with character n-grams. |
-| **Reports** | PDF dossiers, JSON, and graphs for Obsidian Canvas and HTML. |
-| **Choice of AI provider** | DeepSeek, OpenAI, or any OpenAI-compatible API. Use Ollama to keep inference on your machine. |
-
-An agent run looks like this (illustrative, with fictitious data):
-
-```text
-Target: johndoe
-  scan_username  johndoe            3 confirmed of 20 scanned
-  fetch_url      example.com/johndoe  found john@example.com
-  scan_email     john@example.com   2 confirmed
-  generate_report                   confidence 82% (model estimate)
-```
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/Doble-2/osint-d2/main/docs/assets/dashboard-timeline.png" alt="Timeline listing each tool call the agent made, with demo data" width="700" />
-</p>
+OSINT-D2 is a command-line tool and local web dashboard for security researchers, journalists, and OSINT analysts. Provide a username, email address, or phone number, and it checks public sources, separates likely matches from namesakes, and generates structured reports in English, Spanish, Portuguese, Arabic, and Russian.
 
 ## Quick start
 
-Direct scans need no API key. Agent runs and AI analysis need one, unless you use Ollama.
+Direct scans need no API key. Agent mode and AI synthesis need an LLM provider key, or a local **Ollama** instance.
+
+Try a fictional case with `osint-d2 serve` and **Explore a sample case**. The demo needs no credentials and makes no external queries. See the [attribution & public benchmarks](docs/architecture/trust-anchors.md#offline-public-benchmarks) for known limits and 50-subject evaluation telemetry.
 
 ### pipx
 
@@ -59,7 +36,7 @@ pipx install git+https://github.com/Doble-2/osint-d2.git
 osint-d2 scan johndoe
 ```
 
-That's enough for scans. Run `osint-d2 doctor run` to see which optional parts are missing, and `osint-d2 serve` to open the dashboard, which offers to install what it needs.
+Run `osint-d2 doctor run` to check optional dependencies (Pango for CLI PDFs, Chromium for dashboard PDFs and graph PNGs), and `osint-d2 serve` to open the local dashboard.
 
 ### Docker
 
@@ -68,115 +45,146 @@ curl -fsSLO https://raw.githubusercontent.com/Doble-2/osint-d2/main/scripts/inst
 sh install-docker.sh
 ```
 
-This creates an `osint-d2` folder with the Compose file and a `.env` for your AI key. Reports persist in a Docker volume. Open <http://localhost:8000>. To use the CLI, prefix commands with `docker compose exec osint-d2`:
+This creates an `osint-d2` folder with `docker-compose.yml` and a `.env` file, binding the dashboard to `127.0.0.1:8000` with persistent report storage. Run CLI commands inside the container via:
 
 ```bash
 docker compose exec osint-d2 osint-d2 scan johndoe
 ```
 
-### Poetry
-
-For development. Requires Python 3.11+ and [Poetry](https://python-poetry.org/). The [Pango libraries](https://osint-d2.angelcalderon.dev/getting-started/installation/#system-dependencies) are optional, for CLI PDFs.
+### Poetry (development)
 
 ```bash
 git clone https://github.com/Doble-2/osint-d2.git && cd osint-d2
 poetry install
 poetry run playwright install chromium
-cp .env.example .env     # Add your AI key
+cp .env.example .env     # Configure your AI provider
 poetry run osint-d2 doctor run
 poetry run osint-d2 serve
 ```
 
 ### Prebuilt binaries
 
-Download them from [Releases](https://github.com/Doble-2/osint-d2/releases). They aren't signed, so your system may warn you. The [installation guide](https://osint-d2.angelcalderon.dev/getting-started/installation/#standalone-binaries) explains that, and what PDFs need.
+Download builds from [Releases](https://github.com/Doble-2/osint-d2/releases). Binaries are unsigned; see the [installation guide](https://osint-d2.angelcalderon.dev/getting-started/installation/#standalone-binaries) for OS security prompts and optional PDF dependencies.
 
 > [!WARNING]
-> OSINT-D2 is a local tool: for ethical and legal reasons, the project doesn't operate a hosted version. The dashboard has no authentication by design and listens on localhost. Don't expose it to other people or to the internet.
+> **Local-only dashboard:** OSINT-D2 does not operate a hosted service. The web dashboard has no authentication by design and binds to `127.0.0.1` by default. Do not expose it to untrusted networks or the public internet.
+
+## Output & workspace preview
+
+<p align="center">
+  <img src="docs/assets/demo-preview.gif" alt="OSINT-D2 UNSEEN/ARCTIC landing, sample PDF stack, and local web dashboard demo" width="840" />
+</p>
+
+Illustrative terminal flow using synthetic demo data (`example.com`, `demo-user`):
+
+```text
+OSINT-D2  /  UNSEEN
+Open-source intelligence toolkit
+
+[RUN] scan_username(username="demo-user")
+      [OBS] 4 observed / 24 checked
+[RUN] fetch_url(url="https://example.com/demo-user")
+[OBS] Observed profile: github · demo-user [REV] Candidate · unconfirmed
+[OK]  Concluded | Export: reports/osint-d2/.../demo-user.json
+```
+
+<p align="center">
+  <img src="docs/assets/dashboard-report.png" alt="OSINT-D2 local dashboard showing a finished investigation report with synthetic demo data" width="800" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/dashboard-timeline.png" alt="OSINT-D2 timeline showing recorded investigation tool calls with synthetic demo data" width="760" />
+</p>
+
+## What it does & boundaries
+
+| Capability | Details & limits |
+|---|---|
+| **Direct scans** | 24 native username scanners (including GitHub, GitLab, Bluesky, Hacker News, Docker Hub, Hugging Face, npm, Keybase, Dev.to) and 4 email scanners, plus optional [Sherlock](https://github.com/sherlock-project/sherlock) (~470 sites) and custom site lists. No AI required. |
+| **Agent investigations** | An LLM selects tools, pivots to discovered emails or URLs, and writes a synthesis. Results are partial if steps run out or a source blocks requests. |
+| **Trust anchor filtering** | Declare accounts you have already verified (`--trust github:johndoe`). Profiles with contradicting metadata are discarded; remaining hits stay labeled as unconfirmed unless corroborated. |
+| **Identity correlation** | Perceptual avatar hashing (`dHash`) and character n-gram stylometry provide similarity signals, not proof of identity. |
+| **Reports & graphs** | Editorial PDF dossiers (WeasyPrint in CLI, Chromium in dashboard), HTML fallback, JSON, Obsidian Canvas, and multi-vector SVG/PNG graphs. |
+| **Provider choice** | DeepSeek, Anthropic, OpenAI, Groq, OpenRouter, Hugging Face, or local inference via **Ollama**. |
 
 ## Usage
 
 ```bash
-# Scan a username (no AI)
+# Quick username scan (no AI)
 osint-d2 scan johndoe
 
-# Several targets, with Sherlock
+# Multi-target hunt with Sherlock
 osint-d2 hunt -u johndoe,jdoe123 -e john@example.com --sherlock
 
-# Add AI analysis and a PDF
-osint-d2 hunt -u johndoe --ai --export-pdf
+# Agent investigation with trust anchor and PDF export
+osint-d2 agent johndoe --trust github:johndoe --max-steps 10 --export-pdf
 
-# Agent investigation, starting from a trusted account
-osint-d2 agent johndoe --trust github:johndoe --max-steps 10
-
-# Machine-readable output (the default when piping)
+# Clean JSON output for pipes (automatic when stdout is not a TTY)
 osint-d2 scan johndoe --format json | jq '.profiles[] | select(.exists)'
 ```
 
-See the [CLI reference](https://osint-d2.angelcalderon.dev/guides/cli-reference/) for every option.
+See the [CLI reference](https://osint-d2.angelcalderon.dev/guides/cli-reference/) for all commands and flags.
 
 ## Configuration
 
-Set a provider and key in `.env`. The endpoint and model come from the provider unless you override them.
+Set your AI provider and key in `.env` (or interactively with `osint-d2 doctor setup-ai`):
 
 ```env
 # DeepSeek (default)
 OSINT_D2_AI_PROVIDER=deepseek
 OSINT_D2_AI_API_KEY=sk-xxxxxxxx
 
+# Anthropic (Claude)
+OSINT_D2_AI_PROVIDER=anthropic
+OSINT_D2_AI_API_KEY=sk-ant-xxxxxxxx
+
 # OpenAI
 OSINT_D2_AI_PROVIDER=openai
 OSINT_D2_AI_API_KEY=sk-xxxxxxxx
 
-# Ollama (no key needed)
+# Ollama (local, no API key required)
 OSINT_D2_AI_PROVIDER=ollama
 OSINT_D2_AI_MODEL=llama3.1
 ```
 
-Inside Docker, Ollama also needs its [container address](https://osint-d2.angelcalderon.dev/guides/docker/#ollama-local-ai).
+Optional integrations:
 
-Optional services:
-
-- **Breach checks:** set `OSINT_D2_HIBP_API_KEY` to use the official [Have I Been Pwned API](https://haveibeenpwned.com/API/Key), a paid service. It receives the full email address.
-- **Proxy:** OSINT-D2 can route scans through ScrapingAnt, a third-party service, using `OSINT_D2_PROXY_API_KEY`.
+- **Breach checks:** `OSINT_D2_HIBP_API_KEY` queries the official [Have I Been Pwned API](https://haveibeenpwned.com/API/Key) (sends the full email address).
+- **Proxy:** `OSINT_D2_PROXY_API_KEY` routes requests through ScrapingAnt.
 
 ## Agent tools
 
 | Tool | Purpose |
-|------|---------|
-| `scan_username` | Check a username across the 20 native scanners |
-| `scan_email` | Gravatar and PGP keyservers, with an optional username pivot |
-| `breach_check` | Query the official Have I Been Pwned API (optional) |
-| `fetch_url` | Extract emails and social links from a page, with SSRF protection |
-| `compare_avatars` | Compare images with a perceptual hash (dHash) |
-| `scan_phone` | Carrier, country, line type, and WhatsApp status |
-| `search_vector_memory` | BM25 keyword search across collected evidence |
+|---|---|
+| `scan_username` | Check a username across the 24 native scanners |
+| `scan_email` | Gravatar and PGP keyservers, with optional local-part pivot |
+| `breach_check` | Query Have I Been Pwned (opt-in, requires key) |
+| `fetch_url` | Extract emails and social links with SSRF protection |
+| `compare_avatars` | Compare images using perceptual dHash |
+| `scan_phone` | Carrier, country, line type, and WhatsApp registration check |
+| `search_vector_memory` | BM25 keyword search over collected evidence |
 | `correlate_stylometry` | Compare writing style with character n-grams |
-| `generate_report` | Finish with the report |
+| `generate_report` | Produce the final structured summary |
 
-The report covers identity, geo-temporal signals, and technical profile. Personality (OCEAN), ideology, and attack-surface sections are off by default; enable them with `--sensitive-inferences`. They are speculative inferences, and the confidence score is the model's own estimate, so verify them before relying on them.
+Sensitive inference sections (OCEAN personality, ideology, attack surface) are disabled by default and require `--sensitive-inferences`. They are speculative model inferences and must be verified independently.
 
-## Documentation
+## Documentation & security
 
 - [Installation](https://osint-d2.angelcalderon.dev/getting-started/installation/) and [Quick Start](https://osint-d2.angelcalderon.dev/getting-started/quickstart/)
 - [Web Dashboard](https://osint-d2.angelcalderon.dev/guides/web-dashboard/) and [Agent Mode](https://osint-d2.angelcalderon.dev/guides/agent-mode/)
 - [Trust Anchors](https://osint-d2.angelcalderon.dev/architecture/trust-anchors/) and [Architecture](https://osint-d2.angelcalderon.dev/architecture/overview/)
-- [REST and WebSocket API](https://osint-d2.angelcalderon.dev/api/endpoints/)
-- [Security & Responsible Use](https://osint-d2.angelcalderon.dev/guides/security/)
+- [REST & WebSocket API](https://osint-d2.angelcalderon.dev/api/endpoints/)
+- [Security & Responsible Use](https://osint-d2.angelcalderon.dev/guides/security/) and [SECURITY.md](SECURITY.md)
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and the guide to [adding a scanner](https://osint-d2.angelcalderon.dev/contributing/adding-scanners/).
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [scanner contribution guide](https://osint-d2.angelcalderon.dev/contributing/adding-scanners/).
 
 ```bash
 poetry install
 poetry run pytest
 poetry run ruff check .
 ```
-
-## Disclaimer
-
-OSINT-D2 is intended for authorized security research, journalism, and OSINT investigations. You are responsible for complying with the laws that apply to you. The authors assume no liability for misuse.
 
 ## License
 
