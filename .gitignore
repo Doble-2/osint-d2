@@ -34,6 +34,8 @@ reports/
 !src/adapters/templates/*.html
 !src/adapters/templates/i18n/*.json
 !docs/overrides/*.html
+!docs/overrides/**/*.html
+!brand/tokens/brand.json
 
 # Only the two fictional public samples belong in the documentation.
 !docs/assets/samples/luz_demo.pdf
