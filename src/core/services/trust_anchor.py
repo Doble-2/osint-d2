@@ -126,7 +126,7 @@ def _extract_keywords(text: str, *, min_len: int = 3) -> set[str]:
 
 def _hash_image_url(url: str) -> str:
     """Create a stable hash of an image URL for comparison."""
-    return hashlib.md5(url.encode()).hexdigest()[:12]
+    return hashlib.sha256(url.encode("utf-8")).hexdigest()[:12]
 
 
 def _profile_name(profile: SocialProfile) -> str:

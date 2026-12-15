@@ -309,7 +309,7 @@ class TestKeybaseScanner:
         assert profile.metadata["name"] == "Feross Aboukhadijeh"
         assert ["github", "feross"] in profile.metadata["verified_proofs"]
         assert ["x", "feross"] in profile.metadata["verified_proofs"]
-        assert "feross.org" in profile.metadata["other_websites"]
+        assert profile.metadata["other_websites"] == ["feross.org"]
 
 
 class TestNpmAndTwitchScanners:
@@ -394,7 +394,7 @@ class TestOpenDeveloperApiScanners:
         assert profile.exists is True
         assert profile.metadata["karma"] == 95000
         assert profile.metadata["email"] == "t@example.invalid"
-        assert "https://sockpuppet.org" in profile.metadata["other_websites"]
+        assert profile.metadata["other_websites"] == ["https://sockpuppet.org"]
 
         null_resp = _mock_response(status_code=200, url="https://hacker-news.firebaseio.com/v0/user/nope.json")
         null_resp.json.return_value = None

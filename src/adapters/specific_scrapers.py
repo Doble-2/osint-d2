@@ -15,6 +15,7 @@ import os
 import re
 import time
 from typing import Any
+from urllib.parse import urlparse
 
 from bs4 import BeautifulSoup
 
@@ -95,8 +96,10 @@ async def _fetch_github_user_html(*, username: str, settings: AppSettings) -> di
             twitter_username = m.group(1)
 
     avatar_url = None
-    if og_img and isinstance(og_img.get("content"), str) and "avatars.githubusercontent.com" in og_img["content"]:
-        avatar_url = og_img["content"].split("?")[0]
+    og_url = og_img.get("content") if og_img and isinstance(og_img.get("content"), str) else None
+    og_parsed = urlparse(og_url) if og_url else None
+    if og_parsed and og_parsed.scheme in ("http", "https") and (og_parsed.hostname or "").lower() == "avatars.githubusercontent.com":
+        avatar_url = og_url.split("?")[0]
     elif avatar_el and isinstance(avatar_el.get("src"), str):
         avatar_url = avatar_el["src"].split("?")[0]
 
