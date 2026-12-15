@@ -1,0 +1,21 @@
+/* Starter for HTML-to-PDF reports; validate against actual renderer and templates. */
+@page { size: A4; margin: 18mm 17mm 20mm; @bottom-right { content: counter(page) ' / ' counter(pages); color: #456071; font-size: 8pt; } }
+:root { color: #101820; background: white; font-family: Inter, 'Noto Sans', sans-serif; font-size: 10.5pt; line-height: 1.45; }
+h1,h2,h3 { font-family: 'Space Grotesk', 'Noto Sans', sans-serif; break-after: avoid; color: #101820; line-height: 1.2; }
+h1 {font-size: 26pt;} h2 {font-size: 18pt;} h3 {font-size: 12.5pt;}
+p {orphans: 3; widows: 3;}
+a {color: #245B7A; text-decoration: underline; overflow-wrap: anywhere;}
+img,svg {max-width: 100%; height: auto;}
+.cover {background: #101820; color: #EFF6FA; padding: 12mm; break-after: page;}
+.cover h1,.cover h2 {color: #EFF6FA;}
+.cover .brand-accent {color: #A7DDF5;}
+.meta {color: #456071; font-size: 9pt;}
+.cover .meta {color: #92A7B5;}
+.evidence-note {border-left: 2pt solid #497FA5; padding: 3mm 4mm; background: #EFF6FA;}
+.inference-note {border-left: 2pt solid #80530C; padding: 3mm 4mm;}
+code, pre {font-family: 'IBM Plex Mono', monospace; overflow-wrap: anywhere; white-space: pre-wrap;}
+table {border-collapse: collapse; width: 100%; font-size: 9pt; table-layout: fixed;}
+thead {display: table-header-group;}
+th,td {padding: 2.4mm; text-align: start; vertical-align: top; border-bottom: .5pt solid #B9CCD6; overflow-wrap: anywhere;}
+th {background: #EFF6FA; color: #101820;}
+tr {break-inside: avoid;}

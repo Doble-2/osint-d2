@@ -1,0 +1,27 @@
+/* Starter adapter for MkDocs Material. Load after brand.css and audit existing overrides. */
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: var(--brand-deep-ink);
+  --md-default-fg-color: var(--brand-frost);
+  --md-default-fg-color--light: var(--brand-mist);
+  --md-default-fg-color--lighter: var(--brand-mist);
+  --md-primary-fg-color: var(--brand-deep-ink);
+  --md-primary-bg-color: var(--brand-frost);
+  --md-accent-fg-color: var(--brand-ice-signal);
+  --md-typeset-a-color: var(--brand-ice-signal);
+  --md-code-bg-color: var(--brand-slate);
+  --md-code-fg-color: var(--brand-frost);
+}
+[data-md-color-scheme="default"] {
+  --md-default-bg-color: #FFFFFF;
+  --md-default-fg-color: var(--brand-deep-ink);
+  --md-default-fg-color--light: #456071;
+  --md-primary-fg-color: var(--brand-deep-ink);
+  --md-primary-bg-color: var(--brand-frost);
+  --md-accent-fg-color: var(--brand-ink-link);
+  --md-typeset-a-color: var(--brand-ink-link);
+  --md-code-bg-color: var(--brand-frost);
+  --md-code-fg-color: var(--brand-deep-ink);
+}
+.md-typeset h1, .md-typeset h2 {font-family: var(--font-display); letter-spacing: -.025em; font-weight: 600;}
+.md-typeset a { text-underline-offset: .15em; }
+.md-typeset :focus-visible { outline: 2px solid var(--md-accent-fg-color); outline-offset: 3px; }

@@ -102,6 +102,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
 
     steps:
       - name: Download artifacts
@@ -109,9 +111,12 @@ jobs:
         with:
           path: artifacts
 
-      - name: Display artifacts
-        run: |
-          ls -R artifacts
+      - name: Sign archive provenance with GitHub OIDC
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-path: |
+            artifacts/**/osint-d2-*.tar.gz
+            artifacts/**/osint-d2-*.zip
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
@@ -130,4 +135,5 @@ jobs:
 
             See the [installation guide](https://osint-d2.angelcalderon.dev/getting-started/installation/#standalone-binaries).
 
-            **These binaries aren't signed**, so your system may warn you or block them. Install with pipx or Docker to avoid that, or follow the steps in the guide.
+            Verify the downloaded archive with `gh attestation verify FILE --repo Doble-2/osint-d2` before extracting it.
+            The executables lack native OS signatures, so your system may still warn you or block them.

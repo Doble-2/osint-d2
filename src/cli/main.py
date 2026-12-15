@@ -70,7 +70,7 @@ def run() -> None:
         rich_utils.rich_format_error(exc)
         raise SystemExit(exc.exit_code)
     except (click.Abort, KeyboardInterrupt):
-        err_console.print("\n[yellow]Interrupted.[/yellow]")
+        err_console.print("\n[status.warning]Interrupted.[/status.warning]")
         raise SystemExit(130)
     except BrokenPipeError:
         with suppress(Exception):
@@ -93,8 +93,8 @@ def _report_unexpected_error(exc: Exception) -> None:
     """Show one clear line; a traceback could expose arguments such as API keys."""
     if os.environ.get("OSINT_D2_DEBUG"):
         raise exc
-    err_console.print(f"[red]Error:[/red] {escape(str(exc) or type(exc).__name__)}")
-    err_console.print("[dim]Set OSINT_D2_DEBUG=1 to see the full traceback.[/dim]")
+    err_console.print(f"[status.error]Error:[/status.error] {escape(str(exc) or type(exc).__name__)}")
+    err_console.print("[brand.muted]Set OSINT_D2_DEBUG=1 to see the full traceback.[/brand.muted]")
     raise SystemExit(1)
 
 

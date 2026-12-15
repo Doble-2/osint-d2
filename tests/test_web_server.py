@@ -97,9 +97,23 @@ def test_report_is_a_tab_with_an_empty_state():
 def test_vendored_fonts_cover_basic_latin():
     # A wrong subset fails silently: the browser just falls back to a system font.
     fonts = pytest.importorskip("fontTools.ttLib")
-    for name in ("inter-latin", "jetbrains-mono-latin"):
+    for name in ("inter-latin", "space-grotesk-latin-600", "ibm-plex-mono-latin-400"):
         cmap = fonts.TTFont(I18N_DIR.parent / "vendor" / "fonts" / f"{name}.woff2").getBestCmap()
         assert all(ord(c) in cmap for c in "azAZ09[]"), name
+
+
+def test_dashboard_uses_arctic_tokens_and_unseen_mark():
+    html = client.get("/").text
+    assert "/static/vendor/brand.css" in html
+    assert "/static/vendor/brand/favicon.ico" in html
+    assert 'id="theme-toggle"' in html
+    assert "A31 31 0 1 1" in html
+    assert "fonts.googleapis.com" not in html
+
+    brand_css = client.get("/static/vendor/brand.css")
+    assert brand_css.status_code == 200
+    assert "#101820" in brand_css.text
+    assert "#A7DDF5" in brand_css.text
 
 
 def test_dashboard_arabic_is_rtl():

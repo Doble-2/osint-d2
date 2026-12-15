@@ -202,6 +202,13 @@
   "download_html": "Download HTML",
   "download_pdf": "Download PDF",
   "download_canvas": "Download Canvas",
-  "demo_button": "View an example report",
-  "demo_summary": "Example with fictional data. A public profile was found for the sample handle. Account ownership is unconfirmed. This demo ran without a scan or an AI provider."
+  "provider_privacy": "The selected AI service receives identifiers and evidence. A local model still allows requests to public sites.",
+  "demo_button": "Explore a sample case",
+  "demo_match": "Same handle",
+  "demo_review": "No independent evidence links this profile to the person.",
+  "demo_summary": "Example with fictional data. A public profile was found for the sample handle. Account ownership is unconfirmed. This demo ran without a scan or an AI provider.",
+  "status_demo": "Example",
+  "theme_toggle": "Switch color theme",
+  "theme_dark": "Dark",
+  "theme_light": "Light"
 }

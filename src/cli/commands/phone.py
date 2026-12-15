@@ -39,37 +39,37 @@ def phone(
     console = out_console if human else err_console
 
     async def _run_phone():
-        with console.status(f"[cyan]Scanning phone number [bold]{escape(phone_number)}[/bold]...", spinner="dots"):
+        with console.status(f"[status.running]Scanning phone number [bold]{escape(phone_number)}[/bold]...[/status.running]", spinner="dots"):
             return await PhoneScanner.scan(phone_number, default_region=default_region)
 
     result = asyncio.run(_run_phone())
 
     if not result.is_valid:
-        err_console.print(f"[red]Error:[/red] {escape(result.error or 'Invalid phone number format.')}")
+        err_console.print(f"[status.error]Error:[/status.error] {escape(result.error or 'Invalid phone number format.')}")
         raise typer.Exit(code=1)
 
     if not human:
         sys.stdout.write(json.dumps(dataclasses.asdict(result), ensure_ascii=False) + "\n")
 
-    table = Table(title="[bold cyan]Telecom & Geotemporal Intelligence[/bold cyan]", border_style="cyan")
-    table.add_column("Property", style="bold white")
-    table.add_column("Value", style="green")
+    table = Table(title="Telecom & Geotemporal Intelligence", title_style="brand", border_style="brand.border")
+    table.add_column("Property", style="brand.ink")
+    table.add_column("Value", style="evidence.observed")
 
     table.add_row("E.164 Format", result.e164)
     table.add_row("Country", f"{result.country_name} ({result.country_iso}) [+{result.country_code}]")
     table.add_row("Carrier / Operator", result.carrier_name or "Unknown / Unassigned")
     table.add_row("Line Type", result.line_type)
     table.add_row("Timezone(s)", ", ".join(result.timezones) if result.timezones else "Unknown")
-    wa_status = "[bold green]YES (Registered)[/bold green]" if result.whatsapp_active else "[yellow]No / Unknown[/yellow]"
+    wa_status = "[evidence.corroborated]Registered (WhatsApp)[/evidence.corroborated]" if result.whatsapp_active else "[evidence.unknown]Not detected / Unknown[/evidence.unknown]"
     table.add_row("WhatsApp Active", wa_status)
 
     if human:
         console.print(table)
 
     if human and result.footprint_urls:
-        dork_table = Table(title="[bold magenta]OSINT Footprint & Reverse Queries[/bold magenta]", border_style="magenta")
-        dork_table.add_column("Service", style="bold yellow")
-        dork_table.add_column("Footprint URL", style="cyan")
+        dork_table = Table(title="OSINT Footprint & Reverse Queries", title_style="brand", border_style="brand.border")
+        dork_table.add_column("Service", style="brand")
+        dork_table.add_column("Footprint URL", style="brand.link")
         for k, v in result.footprint_urls.items():
             dork_table.add_row(k.upper(), v)
         console.print(dork_table)
@@ -80,4 +80,4 @@ def phone(
         out_dir.mkdir(parents=True, exist_ok=True)
         json_file = out_dir / f"phone_{safe_num}.json"
         json_file.write_text(json.dumps(dataclasses.asdict(result), indent=2, ensure_ascii=False))
-        console.print(f"\n[green]JSON report generated:[/green] {json_file}")
+        console.print(f"\n[status.success]JSON report generated:[/status.success] {json_file}")

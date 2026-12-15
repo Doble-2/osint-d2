@@ -190,13 +190,13 @@ class GraphExporter:
             if confidence is not None:
                 add_node(
                     "finding:confidence",
-                    f"CONFIANZA GLOBAL\n{int(float(confidence) * 100)}%",
+                    f"MODEL ESTIMATE\n{int(float(confidence) * 100)}%",
                     "Identity",
                     {"confidence": confidence},
                     correlation=float(confidence),
-                    evidence=f"{len(highlights)} hallazgos correlacionados",
+                    evidence=f"{len(highlights)} correlated findings (model estimate)",
                 )
-                add_edge(target_id, "finding:confidence", "CONFIDENCE", "nivel de certeza")
+                add_edge(target_id, "finding:confidence", "CONFIDENCE", "model estimate")
 
         metadata = {
             "generated_by": "OSINT-D2",

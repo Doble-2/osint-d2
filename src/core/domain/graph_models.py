@@ -176,42 +176,40 @@ class GraphExportModel(BaseModel):
             })
 
         return f"""<!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>{title}</title>
   {library}
   <style>
-    body, html {{ width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background: #0a0d14; font-family: -apple-system, BlinkMacSystemFont, sans-serif; color: #fff; }}
-    #header {{ position: absolute; top: 14px; left: 14px; z-index: 10; background: rgba(16, 22, 34, 0.9); backdrop-filter: blur(10px); padding: 12px 18px; border-radius: 12px; border: 1px solid #1e293b; }}
-    #header h3 {{ margin: 0; font-size: 14px; color: #00f0ff; letter-spacing: 0.5px; }}
-    #header p {{ margin: 4px 0 0 0; font-size: 10px; color: #64748b; }}
+    body, html {{ width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background: #101820; font-family: Inter, system-ui, sans-serif; color: #EFF6FA; }}
+    #header {{ position: absolute; top: 14px; left: 14px; z-index: 10; background: #253745; padding: 12px 18px; border-radius: 8px; border: 1px solid #7390A3; }}
+    #header h3 {{ margin: 0; font-size: 14px; color: #A7DDF5; letter-spacing: 0.02em; }}
+    #header p {{ margin: 4px 0 0 0; font-size: 11px; color: #92A7B5; }}
     #network {{ width: 100%; height: 100%; }}
-    #legend {{ position: absolute; bottom: 14px; left: 14px; z-index: 10; background: rgba(16, 22, 34, 0.9); backdrop-filter: blur(10px); padding: 10px 14px; border-radius: 10px; border: 1px solid #1e293b; font-size: 10px; color: #94a3b8; display: flex; gap: 14px; flex-wrap: wrap; max-width: 60%; }}
-    .lg {{ display: flex; align-items: center; gap: 5px; }}
+    #legend {{ position: absolute; bottom: 14px; left: 14px; z-index: 10; background: #253745; padding: 10px 14px; border-radius: 8px; border: 1px solid #7390A3; font-size: 11px; color: #EFF6FA; display: flex; gap: 14px; flex-wrap: wrap; max-width: 68%; }}
+    .lg {{ display: flex; align-items: center; gap: 6px; }}
     .dot {{ width: 8px; height: 8px; border-radius: 50%; }}
-    .stats {{ position: absolute; top: 14px; right: 14px; z-index: 10; background: rgba(16, 22, 34, 0.9); backdrop-filter: blur(10px); padding: 10px 16px; border-radius: 10px; border: 1px solid #1e293b; font-size: 11px; font-family: monospace; color: #94a3b8; }}
+    .stats {{ position: absolute; top: 14px; right: 14px; z-index: 10; background: #253745; padding: 10px 16px; border-radius: 8px; border: 1px solid #7390A3; font-size: 11px; font-family: 'IBM Plex Mono', monospace; color: #92A7B5; font-variant-numeric: tabular-nums; }}
   </style>
 </head>
 <body>
   <div id="header">
     <h3>{title}</h3>
-    <p>Correlación de entidades &mdash; solo hallazgos con valor de inteligencia</p>
+    <p>OSINT-D2 / UNSEEN &mdash; Observed entities &amp; candidate correlations</p>
   </div>
   <div class="stats">
-    NODOS: <span style="color:#00f0ff;font-weight:bold;">{len(nodes_data)}</span><br>
-    RELACIONES: <span style="color:#00f0ff;font-weight:bold;">{len(edges_data)}</span>
+    NODES: <span style="color:#A7DDF5;font-weight:bold;">{len(nodes_data)}</span><br>
+    EDGES: <span style="color:#A7DDF5;font-weight:bold;">{len(edges_data)}</span>
   </div>
   <div id="legend">
-    <span class="lg"><span class="dot" style="background:#ff0055"></span>Target</span>
-    <span class="lg"><span class="dot" style="background:#ffaa00"></span>Identidad</span>
-    <span class="lg"><span class="dot" style="background:#00ff88"></span>Tel&eacute;fono</span>
-    <span class="lg"><span class="dot" style="background:#ffd000"></span>Correo</span>
-    <span class="lg"><span class="dot" style="background:#00f0ff"></span>Plataforma</span>
-    <span class="lg"><span class="dot" style="background:#bd00ff"></span>Colaborador</span>
-    <span class="lg"><span class="dot" style="background:#38bdf8"></span>Conclusi&oacute;n</span>
-    <span class="lg"><span class="dot" style="background:#475569"></span>Hom&oacute;nimo/Descartado</span>
+    <span class="lg"><span class="dot" style="background:#A7DDF5"></span>Target</span>
+    <span class="lg"><span class="dot" style="background:#79D6AA"></span>Identity / Phone</span>
+    <span class="lg"><span class="dot" style="background:#F1C36F"></span>Email / Candidate</span>
+    <span class="lg"><span class="dot" style="background:#497FA5"></span>Platform</span>
+    <span class="lg"><span class="dot" style="background:#FFA4A4"></span>Exposure</span>
+    <span class="lg"><span class="dot" style="background:#92A7B5"></span>Finding / Discarded</span>
   </div>
   <div id="network"></div>
   <script>
@@ -242,28 +240,27 @@ class GraphExportModel(BaseModel):
       nodes: {{
         shape: 'box',
         margin: {{ top: 10, bottom: 10, left: 14, right: 14 }},
-        borderWidth: 2,
-        font: {{ color: '#e2e8f0', size: 13, face: '-apple-system, sans-serif' }},
-        shadow: {{ enabled: true, color: 'rgba(0,0,0,0.5)', size: 12, x: 0, y: 4 }},
+        borderWidth: 1.5,
+        font: {{ color: '#EFF6FA', size: 13, face: 'Inter, system-ui, sans-serif' }},
         widthConstraint: {{ maximum: 190 }}
       }},
       groups: {{
-        target: {{ color: {{ background: '#2b0713', border: '#ff0055', highlight: {{ background: '#ff0055', border: '#fff' }} }}, font: {{ color: '#ffffff', size: 16, bold: true }} }},
-        identity: {{ color: {{ background: '#2b1f05', border: '#ffaa00' }}, font: {{ color: '#ffcc00', bold: true }} }},
-        phone: {{ color: {{ background: '#052b1a', border: '#00ff88' }}, font: {{ color: '#00ff88', bold: true }} }},
-        email: {{ color: {{ background: '#2b2505', border: '#ffd000' }}, font: {{ color: '#ffd000' }} }},
-        platform: {{ color: {{ background: '#0c1a2b', border: '#00f0ff' }}, font: {{ color: '#7dd3fc' }} }},
-        domain: {{ color: {{ background: '#0c1a2b', border: '#00f0ff' }}, font: {{ color: '#7dd3fc' }} }},
-        colleague: {{ color: {{ background: '#1c0a2b', border: '#bd00ff' }}, font: {{ color: '#d8b4fe' }} }},
-        breach: {{ color: {{ background: '#2b0505', border: '#ef4444' }}, font: {{ color: '#fca5a5' }} }},
-        noise: {{ color: {{ background: '#0f172a', border: '#334155' }}, font: {{ color: '#64748b', size: 11 }} }},
-        finding: {{ color: {{ background: '#101c2b', border: '#38bdf8' }}, font: {{ color: '#bae6fd', size: 12 }} }}
+        target: {{ color: {{ background: '#182836', border: '#A7DDF5', highlight: {{ background: '#304657', border: '#A7DDF5' }} }}, font: {{ color: '#EFF6FA', size: 15, bold: true }} }},
+        identity: {{ color: {{ background: '#1D3242', border: '#A7DDF5' }}, font: {{ color: '#EFF6FA', bold: true }} }},
+        phone: {{ color: {{ background: '#142B26', border: '#79D6AA' }}, font: {{ color: '#EFF6FA', bold: true }} }},
+        email: {{ color: {{ background: '#2B2418', border: '#F1C36F' }}, font: {{ color: '#EFF6FA' }} }},
+        platform: {{ color: {{ background: '#253745', border: '#497FA5' }}, font: {{ color: '#EFF6FA' }} }},
+        domain: {{ color: {{ background: '#253745', border: '#497FA5' }}, font: {{ color: '#EFF6FA' }} }},
+        colleague: {{ color: {{ background: '#304657', border: '#7390A3' }}, font: {{ color: '#EFF6FA' }} }},
+        breach: {{ color: {{ background: '#2D1C22', border: '#FFA4A4' }}, font: {{ color: '#EFF6FA' }} }},
+        noise: {{ color: {{ background: '#16202A', border: '#7390A3' }}, font: {{ color: '#92A7B5', size: 11 }} }},
+        finding: {{ color: {{ background: '#253745', border: '#92A7B5' }}, font: {{ color: '#EFF6FA', size: 12 }} }}
       }},
       edges: {{
         arrows: {{ to: {{ enabled: true, scaleFactor: 0.6 }} }},
-        color: {{ color: '#334155', highlight: '#00f0ff', opacity: 0.9 }},
+        color: {{ color: '#7390A3', highlight: '#A7DDF5', opacity: 0.9 }},
         width: 1.5,
-        font: {{ color: '#64748b', size: 10, align: 'horizontal', background: '#0a0d14', strokeWidth: 0 }},
+        font: {{ color: '#92A7B5', size: 10, align: 'horizontal', background: '#101820', strokeWidth: 0 }},
         smooth: {{ type: 'cubicBezier', forceDirection: 'vertical', roundness: 0.45 }}
       }},
       interaction: {{ hover: true, zoomView: true, dragView: true, tooltipDelay: 150 }}
@@ -271,7 +268,7 @@ class GraphExportModel(BaseModel):
 
     var network = new vis.Network(container, {{ nodes: nodes, edges: edges }}, options);
     network.once('afterDrawing', function() {{
-      network.fit({{ animation: {{ duration: 600 }} }});
+      network.fit({{ animation: {{ duration: 400 }} }});
     }});
   </script>
 </body>

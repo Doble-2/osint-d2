@@ -307,9 +307,9 @@ def _inject_graph_page_into_html(
     graph_page = f'''
     <div class="page" id="sec-graph">
       <h2 class="section-title">{heading}</h2>
-      <div class="card" style="padding: 12px; background: #04120e; border: 1px solid rgba(52,211,153,0.18); border-radius: 12px;">
-        <img src="data:image/png;base64,{graph_png_base64}" style="width: 100%; border-radius: 8px;" alt="" />
-        <p class="muted" style="font-size: 9px; margin-top: 10px;">
+      <div class="card" style="padding: 12pt; background: #EFF6FA; border: 1pt solid #B9CCD6; border-radius: 8px;">
+        <img src="data:image/png;base64,{graph_png_base64}" style="width: 100%; border-radius: 6px;" alt="" />
+        <p class="muted" style="font-size: 8.5pt; margin-top: 8pt; color: #456071;">
           {caption} &mdash; {target}
         </p>
       </div>

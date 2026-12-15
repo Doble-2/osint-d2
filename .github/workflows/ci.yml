@@ -37,6 +37,10 @@ jobs:
       - name: Lint with ruff
         run: poetry run ruff check .
 
+      - name: Install Chromium for the offline dashboard test
+        if: matrix.python-version == '3.13'
+        run: poetry run playwright install --with-deps chromium
+
       - name: Run tests
         shell: bash # Adds pipefail, so tee doesn't hide a failure.
         run: poetry run pytest tests/ --tb=short | tee pytest.log

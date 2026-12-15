@@ -202,6 +202,13 @@
   "download_html": "Baixar HTML",
   "download_pdf": "Baixar PDF",
   "download_canvas": "Baixar Canvas",
-  "demo_button": "Ver um relatório de exemplo",
-  "demo_summary": "Exemplo com dados fictícios. Um perfil público foi encontrado com o nome de usuário da amostra. A titularidade continua sem confirmação. A demonstração não fez consultas nem usou um provedor de IA."
+  "provider_privacy": "O serviço de IA escolhido recebe identificadores e evidências. Com um modelo local, ainda há consultas a sites públicos.",
+  "demo_button": "Explorar um caso de exemplo",
+  "demo_match": "Mesmo nome de usuário",
+  "demo_review": "Faltam evidências independentes que vinculem o perfil à pessoa.",
+  "demo_summary": "Exemplo com dados fictícios. Um perfil público foi encontrado com o nome de usuário da amostra. A titularidade continua sem confirmação. A demonstração não fez consultas nem usou um provedor de IA.",
+  "status_demo": "Exemplo",
+  "theme_toggle": "Alternar tema de cor",
+  "theme_dark": "Escuro",
+  "theme_light": "Claro"
 }

@@ -23,11 +23,11 @@ def _offer_chromium(console: Console) -> None:
     if chromium_installed():
         return
     if not can_install_chromium() or not (sys.stdin.isatty() and sys.stdout.isatty()):
-        console.print(f"[yellow]Chromium is missing, so dashboard PDFs are off.[/yellow] {chromium_install_hint()}")
+        console.print(f"[status.warning]Chromium is missing, so dashboard PDFs are off.[/status.warning] {chromium_install_hint()}")
         return
     if typer.confirm("Dashboard PDFs need Chromium, a large download. Install it now?", default=True):
         if not install_chromium():
-            console.print("[yellow]Chromium could not be installed, so dashboard PDFs are off.[/yellow]")
+            console.print("[status.warning]Chromium could not be installed, so dashboard PDFs are off.[/status.warning]")
 
 
 @app.command(name="serve", help="Launch the real-time web dashboard (FastAPI + WebSockets).")
@@ -43,13 +43,13 @@ def serve(
     print_banner(console)
     purged = purge_expired(AppSettings().report_retention_days)
     if purged:
-        console.print(f"[dim]Deleted {purged} report file(s) past the retention period.[/dim]")
+        console.print(f"[brand.muted]Deleted {purged} report file(s) past the retention period.[/brand.muted]")
     _offer_chromium(console)
-    console.print(f"[bold cyan]Starting Live Intelligence Dashboard at:[/bold cyan] [underline green]http://{host}:{port}[/underline green]")
+    console.print(f"[brand]Dashboard listening at:[/brand] [brand.link]http://{host}:{port}[/brand.link]")
     if host not in ("127.0.0.1", "localhost", "::1"):
         console.print(
-            "[bold yellow]Warning:[/bold yellow] this is a local tool with no authentication. Anyone who "
+            "[status.warning]Warning:[/status.warning] this is a local tool with no authentication. Anyone who "
             f"can reach {host}:{port} can start investigations and download dossiers."
         )
-    console.print("[dim]Press Ctrl+C to terminate the web server.[/dim]\n")
+    console.print("[brand.muted]Press Ctrl+C to terminate the web server.[/brand.muted]\n")
     uvicorn.run(web_app, host=host, port=port)

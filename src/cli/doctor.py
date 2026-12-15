@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import sys
 import tempfile
 from pathlib import Path
 
@@ -13,13 +14,14 @@ from rich.table import Table
 from adapters.browser import can_install_chromium, chromium_install_hint, chromium_path, install_chromium
 from adapters.http_client import build_async_client
 from adapters.report_exporter import export_person_pdf
+from cli.theme import make_theme
 from core.config import AI_PROVIDER_PRESETS, AppSettings, write_user_env_vars
 from core.domain.language import Language
 from core.domain.models import PersonEntity
 
 app = typer.Typer(no_args_is_help=True, help="Environment diagnostics and configuration checks.")
 
-_console = Console()
+_console = Console(theme=make_theme())
 
 
 async def _check_http(url: str) -> tuple[bool, str]:
@@ -61,10 +63,10 @@ def run() -> None:
     fixes: list[str] = []
     failed = False
 
-    table = Table(title="OSINT-D2 Doctor")
-    table.add_column("Check", style="bright_green", no_wrap=True)
-    table.add_column("Status", style="white")
-    table.add_column("Details", style="dim")
+    table = Table(title="OSINT-D2 Doctor", title_style="brand", border_style="brand.border")
+    table.add_column("Check", style="brand", no_wrap=True)
+    table.add_column("Status", style="brand.ink")
+    table.add_column("Details", style="brand.muted")
 
     # Config
     table.add_row("AI provider", "CONFIGURED", settings.ai_provider)
@@ -73,7 +75,7 @@ def run() -> None:
     elif settings.ai_provider.lower() == "ollama":
         table.add_row("AI key", "OK", "Not needed for Ollama")
     else:
-        table.add_row("AI key", "[yellow]MISSING[/yellow]", "`agent` fails; AI analysis uses a local heuristic.")
+        table.add_row("AI key", "[status.warning]MISSING[/status.warning]", "`agent` fails; AI analysis uses a local heuristic.")
         fixes.append("AI key: run `osint-d2 doctor setup-ai` or set OSINT_D2_AI_API_KEY.")
     table.add_row("AI base_url", "CONFIGURED", settings.ai_base_url)
     table.add_row("AI model", "CONFIGURED", settings.ai_model)
@@ -85,23 +87,26 @@ def run() -> None:
 
     # Connectivity (best-effort)
     ok_http, detail_http = asyncio.run(_check_http("https://github.com"))
-    table.add_row("HTTP (github.com)", "OK" if ok_http else "[red]FAIL[/red]", detail_http)
+    table.add_row("HTTP (github.com)", "OK" if ok_http else "[status.error]FAIL[/status.error]", detail_http)
     if not ok_http:
         failed = True
         fixes.append("HTTP: check your network connection and proxy settings.")
 
     # PDF
     ok_pdf, detail_pdf = _check_pdf()
-    table.add_row("CLI PDFs (optional)", "OK" if ok_pdf else "[yellow]NOT INSTALLED[/yellow]", detail_pdf)
+    table.add_row("CLI PDFs (optional)", "OK" if ok_pdf else "[status.warning]NOT INSTALLED[/status.warning]", detail_pdf)
     if not ok_pdf:
         fixes.append(
             "Optional, for --export-pdf: install Pango (see the installation guide). "
             "Scans work without it, and --export-pdf falls back to HTML."
         )
 
+        if sys.platform == "darwin":
+            fixes.append('macOS with Homebrew: export DYLD_FALLBACK_LIBRARY_PATH="$(brew --prefix)/lib:$HOME/lib:/usr/local/lib:/usr/lib"')
+
     # Chromium
     ok_chromium, detail_chromium = _check_chromium()
-    table.add_row("Chromium (optional)", "DETECTED" if ok_chromium else "[yellow]NOT INSTALLED[/yellow]", detail_chromium)
+    table.add_row("Chromium (optional)", "DETECTED" if ok_chromium else "[status.warning]NOT INSTALLED[/status.warning]", detail_chromium)
     if not ok_chromium:
         fixes.append(f"Optional, for dashboard PDFs and graph images: {chromium_install_hint()}")
 
@@ -136,9 +141,9 @@ def install_browser() -> None:
         _console.print(chromium_install_hint(), markup=False)
         raise typer.Exit(code=1)
     if not install_chromium():
-        _console.print("[red]Chromium could not be installed.[/red] Check your connection and try again.")
+        _console.print("[status.error]Chromium could not be installed.[/status.error] Check your connection and try again.")
         raise typer.Exit(code=1)
-    _console.print("[green]Chromium is installed.[/green]")
+    _console.print("[status.success]Chromium is installed.[/status.success]")
 
 
 @app.command(name="setup-ai")
@@ -156,7 +161,7 @@ def setup_ai() -> None:
 
     preset = AI_PROVIDER_PRESETS.get(provider, {})
     if not preset:
-        _console.print("[yellow]Unknown provider preset. You can still enter custom values.[/yellow]")
+        _console.print("[status.warning]Unknown provider preset. You can still enter custom values.[/status.warning]")
 
     base_url = typer.prompt("AI base URL", default=preset.get("base_url", ""), show_default=True).strip()
     model = typer.prompt("AI model", default=preset.get("model", ""), show_default=True).strip()
@@ -174,11 +179,11 @@ def setup_ai() -> None:
         values["OSINT_D2_AI_API_KEY"] = api_key
     env_path = write_user_env_vars(values)
 
-    _console.print(f"[green]Saved AI config to:[/green] {env_path}")
+    _console.print(f"[status.success]Saved AI config to:[/status.success] {env_path}")
     active = AppSettings()
     if (active.ai_provider.lower(), active.ai_base_url, active.ai_model) != (provider, base_url, model) or (
         api_key and (not active.ai_api_key or active.ai_api_key.get_secret_value() != api_key)
     ):
-        _console.print("[yellow]The active configuration differs. Environment variables and the project .env take priority.[/yellow]")
+        _console.print("[status.warning]The active configuration differs. Environment variables and the project .env take priority.[/status.warning]")
     elif provider != "ollama" and not active.ai_api_key:
-        _console.print("[yellow]This provider needs an API key before you can start an agent investigation.[/yellow]")
+        _console.print("[status.warning]This provider needs an API key before you can start an agent investigation.[/status.warning]")

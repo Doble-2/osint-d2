@@ -37,7 +37,7 @@ def _prompt_ai_setup(*, default: str) -> bool:
     if api_key:
         values["OSINT_D2_AI_API_KEY"] = api_key
     env_path = write_user_env_vars(values)
-    out_console.print(f"[green]AI config saved to:[/green] {env_path}")
+    out_console.print(f"[status.success]AI config saved to:[/status.success] {env_path}")
     return True
 
 
@@ -45,8 +45,10 @@ def _prompt_ai_setup(*, default: str) -> bool:
 def wizard() -> None:
     console = out_console
     print_banner(console)
+    console.print("[brand.muted]Authorized investigations only. External AI/HIBP services receive only the data you enable.[/brand.muted]\n")
 
     settings = AppSettings()
+    console.print("[brand]Step 1[/brand] [brand.muted]— Investigation mode[/brand.muted]")
     mode = Prompt.ask(
         "What do you want to hunt?",
         choices=["username", "email", "both", "agent"],
@@ -56,9 +58,10 @@ def wizard() -> None:
 
     # ── Agent mode (autonomous AI investigation) ──────────────────────
     if mode == "agent":
+        console.print("\n[brand]Step 2[/brand] [brand.muted]— Objective & language[/brand.muted]")
         objective = Prompt.ask("Investigation objective (username, email, or free text)").strip()
         if not objective:
-            console.print("[red]Need an objective for the agent.[/red]")
+            console.print("[status.error]Need an objective for the agent.[/status.error]")
             raise typer.Exit(code=2)
 
         default_language = settings.default_language.label().lower()
@@ -102,10 +105,10 @@ def wizard() -> None:
         settings_now = AppSettings()
         if settings_now.ai_provider.lower() != "ollama" and not settings_now.ai_api_key:
             console.print(
-                "[yellow]Agent mode requires an AI provider.[/yellow]"
+                "[status.warning]Agent mode requires an AI provider.[/status.warning]"
             )
             if not Confirm.ask("Configure AI provider now?", default=True) or not _prompt_ai_setup(default="deepseek"):
-                console.print("[red]AI provider is required for agent mode.[/red]")
+                console.print("[status.error]AI provider is required for agent mode.[/status.error]")
                 raise typer.Exit(code=2)
 
         final_settings = apply_proxy_overrides(
@@ -145,7 +148,7 @@ def wizard() -> None:
         emails = None
 
     if not usernames and not emails:
-        console.print("[red]Need at least one username or email.[/red]")
+        console.print("[status.error]Need at least one username or email.[/status.error]")
         raise typer.Exit(code=2)
 
     default_language = settings.default_language.label().lower()
@@ -210,7 +213,7 @@ def wizard() -> None:
         if not (settings_now.ai_api_key.get_secret_value() if settings_now.ai_api_key else "").strip() and settings_now.ai_provider.lower() == "deepseek":
             if Confirm.ask("No AI key configured. Configure an AI provider now?", default=True):
                 if not _prompt_ai_setup(default="deepseek"):
-                    out_console.print("[yellow]Skipping remote AI setup; using heuristic fallback.[/yellow]")
+                    out_console.print("[status.warning]Skipping remote AI setup; using heuristic fallback.[/status.warning]")
     export_json = Confirm.ask("Export JSON to reports/?", default=False)
     export_pdf = Confirm.ask("Export PDF/HTML to reports/?", default=False)
 

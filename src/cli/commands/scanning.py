@@ -90,7 +90,7 @@ async def hunt_async(
             status_ctx = None
 
     hooks = PipelineHooks(
-        warning=lambda msg: console.print(f"[yellow]{msg}[/yellow]"),
+        warning=lambda msg: console.print(f"[status.warning]{msg}[/status.warning]"),
     )
 
     if human:
@@ -101,12 +101,13 @@ async def hunt_async(
             close_status()
             progress = Progress(
                 SpinnerColumn(),
-                TextColumn("[bright_green]Sherlock[/bright_green] {task.completed}/{task.total} ({task.percentage:>3.0f}%)"),
+                TextColumn("[brand]Sherlock[/brand] {task.completed}/{task.total} ({task.percentage:>3.0f}%)"),
                 BarColumn(bar_width=None),
                 TimeElapsedColumn(),
                 TimeRemainingColumn(),
                 console=console,
                 transient=True,
+                disable=not console.is_terminal,
             )
             progress.__enter__()
             progress_task_id = progress.add_task("Sherlock", total=total)
@@ -169,8 +170,8 @@ async def hunt_async(
             )
             if discarded and human:
                 console.print(
-                    f"  [yellow]🛡️ Trust anchors discarded {discarded} "
-                    f"false positive(s)[/yellow]\n"
+                    f"  [status.warning][DISC] Trust anchors discarded {discarded} "
+                    f"uncorroborated match(es)[/status.warning]\n"
                 )
 
     if deep_analyze:
@@ -239,8 +240,8 @@ async def scan_async(
             )
             if discarded and human:
                 console.print(
-                    f"  [yellow]🛡️ Trust anchors discarded {discarded} "
-                    f"false positive(s)[/yellow]\n"
+                    f"  [status.warning][DISC] Trust anchors discarded {discarded} "
+                    f"uncorroborated match(es)[/status.warning]\n"
                 )
 
     if human:
@@ -366,14 +367,14 @@ async def analyze_async(
                     reason = ""
                 if "provider_failed:RateLimitError" in reason or "429" in reason:
                     console.print(
-                        "[yellow]The AI provider is rate-limiting requests (429).[/yellow] "
+                        "[status.warning]The AI provider is rate-limiting requests (429).[/status.warning] "
                         "Showing the local heuristic analysis instead. "
                         "Wait 30-90 seconds and retry, or try another --ai-provider."
                     )
             console.print(build_analysis_panel(report))
     except Exception as exc:
         succeeded = False
-        console.print(f"\n[red]AI analysis failed:[/red] {exc}")
+        console.print(f"\n[status.error]AI analysis failed:[/status.error] {exc}")
 
     if emit_json and not human:
         sys.stdout.write(dump_person_json(person=person, include_raw=include_raw_in_json))
@@ -843,7 +844,7 @@ def analyze(
         person = PersonEntity.model_validate_json(input_path.read_text(encoding="utf-8"))
     except (ValidationError, UnicodeDecodeError):
         err_console.print(
-            f"[red]Error:[/red] {escape(str(input_path))} is not a valid OSINT-D2 dossier. "
+            f"[status.error]Error:[/status.error] {escape(str(input_path))} is not a valid OSINT-D2 dossier. "
             "Use a file created with --export-json.",
             soft_wrap=True,  # A long path must not split the message across lines.
         )

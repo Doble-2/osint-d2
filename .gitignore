@@ -35,6 +35,10 @@ reports/
 !src/adapters/templates/i18n/*.json
 !docs/overrides/*.html
 
+# Only the two fictional public samples belong in the documentation.
+!docs/assets/samples/luz_demo.pdf
+!docs/assets/samples/north_demo.pdf
+
 # Downloaded datasets (no se commitean)
 data/
 
@@ -51,6 +55,12 @@ data/
 .vscode/
 .idea/
 .DS_Store
+
+# Local agent / scratch work folders
+.agents/
+brag-output*/
+osint-d2-*/
+uv.lock
 
 # OS
 Thumbs.db

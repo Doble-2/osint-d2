@@ -202,6 +202,13 @@
   "download_html": "Descargar HTML",
   "download_pdf": "Descargar PDF",
   "download_canvas": "Descargar Canvas",
-  "demo_button": "Ver un informe de ejemplo",
-  "demo_summary": "Ejemplo con datos ficticios. Se encontró un perfil público con el usuario de muestra. La titularidad sigue sin verificar. Esta demo no ejecutó escaneos ni usó un proveedor de IA."
+  "provider_privacy": "El servicio de IA elegido recibe identificadores y evidencias. Con un modelo local también se consultan sitios públicos.",
+  "demo_button": "Explorar un caso de ejemplo",
+  "demo_match": "Mismo usuario",
+  "demo_review": "Faltan pruebas independientes que vinculen el perfil con la persona.",
+  "demo_summary": "Ejemplo con datos ficticios. Se encontró un perfil público con el usuario de muestra. La titularidad sigue sin verificar. Esta demo no ejecutó escaneos ni usó un proveedor de IA.",
+  "status_demo": "Ejemplo",
+  "theme_toggle": "Cambiar tema de color",
+  "theme_dark": "Oscuro",
+  "theme_light": "Claro"
 }

@@ -1,0 +1,63 @@
+/* GENERATED FROM brand/tokens/brand.json — DO NOT EDIT MANUALLY. */
+:root {
+  --brand-deep-ink: #101820;
+  --brand-slate: #253745;
+  --brand-ice-signal: #A7DDF5;
+  --brand-mist: #92A7B5;
+  --brand-frost: #EFF6FA;
+  --brand-depth: #497FA5;
+  --brand-ink-link: #245B7A;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+  --space-64: 64px;
+  --space-96: 96px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --font-display: Space Grotesk, system-ui, sans-serif;
+  --font-body: Inter, system-ui, sans-serif;
+  --font-mono: IBM Plex Mono, monospace;
+  --motion-fast: 150ms;
+  --motion-normal: 250ms;
+  --motion-reveal: 750ms;
+}
+:root, [data-theme="dark"] {
+  color-scheme: dark;
+  --ui-bg: #101820;
+  --ui-surface: #253745;
+  --ui-surface-raised: #304657;
+  --ui-text: #EFF6FA;
+  --ui-text-muted: #92A7B5;
+  --ui-accent: #A7DDF5;
+  --ui-on-accent: #101820;
+  --ui-link: #A7DDF5;
+  --ui-border: #7390A3;
+  --ui-focus: #A7DDF5;
+  --ui-success: #79D6AA;
+  --ui-warning: #F1C36F;
+  --ui-danger: #FFA4A4;
+  --ui-neutral: #92A7B5;
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --ui-bg: #EFF6FA;
+  --ui-surface: #FFFFFF;
+  --ui-surface-raised: #E0EBF1;
+  --ui-text: #101820;
+  --ui-text-muted: #456071;
+  --ui-accent: #245B7A;
+  --ui-on-accent: #FFFFFF;
+  --ui-link: #245B7A;
+  --ui-border: #687F8E;
+  --ui-focus: #245B7A;
+  --ui-success: #166344;
+  --ui-warning: #80530C;
+  --ui-danger: #9C303B;
+  --ui-neutral: #456071;
+}
+@media (prefers-reduced-motion: reduce) { :root { --motion-fast: 0ms; --motion-normal: 0ms; --motion-reveal: 0ms; } }
