@@ -1,0 +1,28 @@
+# OSINT-D2
+
+> Open-source intelligence (OSINT) toolkit for evidence-backed identity correlation, Trust Anchor namesake filtering, autonomous ReAct AI investigation, local WebSocket dashboarding, and editorial PDF dossiers. Created by Ángel Calderón (Doble-2).
+
+- Website & Docs: https://osint-d2.angelcalderon.dev/
+- Spanish Landing: https://osint-d2.angelcalderon.dev/es/
+- Author: Ángel Calderón (Doble-2) — https://angelcalderon.dev
+- Source Code: https://github.com/Doble-2/osint-d2
+- Releases (v3.1.0): https://github.com/Doble-2/osint-d2/releases/tag/v3.1.0
+- License: MIT
+- Full LLM Reference: https://osint-d2.angelcalderon.dev/llms-full.txt
+
+## Why OSINT-D2 Exists
+
+Traditional username OSINT tools (like Sherlock) only report HTTP 200 handle matches, producing heavy false positives across unrelated people who share a handle. OSINT-D2 solves namesake conflation using a deterministic **Trust Anchor** corroboration system (`1.0` anchored, `0.85` cryptographic proof, `0.75` outbound/same-account link, `0.5` email or name+corroborator, `0.0` unconfirmed) combined with a 9-tool **ReAct AI agent** and pure-Python BM25 + character 4-gram stylometry.
+
+## Core Documentation
+
+- [Quick Start](https://osint-d2.angelcalderon.dev/getting-started/quickstart/): From `doctor run` to your first scan, trust anchors, agent mode, and dashboard.
+- [Installation](https://osint-d2.angelcalderon.dev/getting-started/installation/): `pipx`, Docker (`install-docker.sh`), Poetry, and standalone binaries (Linux, macOS, Windows).
+- [Configuration](https://osint-d2.angelcalderon.dev/getting-started/configuration/): `OSINT_D2_*` environment variables and provider presets (DeepSeek, Anthropic, OpenAI, Groq, OpenRouter, Hugging Face, Ollama).
+- [Agent Mode](https://osint-d2.angelcalderon.dev/guides/agent-mode/): 9-tool ReAct loop, canonical `evidence_urls` validation, forced report fallback, and 6D cognitive profiling.
+- [Trust Anchor System](https://osint-d2.angelcalderon.dev/architecture/trust-anchors/): Tiered identity attribution model and synthetic regression suite.
+- [Public Benchmarks](https://osint-d2.angelcalderon.dev/architecture/benchmarks/): Reproducible 50-subject open-source maintainer benchmark (`50/50` clean finishes, `175` corroborated links, `27.9s` median latency).
+- [Web Dashboard](https://osint-d2.angelcalderon.dev/guides/web-dashboard/): Local FastAPI + WebSocket interface, 5 languages (EN, ES, PT, AR RTL, RU), zero external CDN calls.
+- [CLI Reference](https://osint-d2.angelcalderon.dev/guides/cli-reference/): `scan`, `scan-email`, `hunt`, `agent`, `analyze`, `phone`, `serve`, `doctor`, `purge`, `wizard`.
+- [REST API & WebSocket](https://osint-d2.angelcalderon.dev/api/endpoints/): Programmatic investigation endpoints and streaming events.
+- [Security & Threat Model](https://osint-d2.angelcalderon.dev/threat-model/): Local-only defaults, SSRF redirect guard, HTML/PDF sanitization, sensitive inferences opt-in, and data flows.
