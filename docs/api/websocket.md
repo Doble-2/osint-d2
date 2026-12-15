@@ -93,7 +93,7 @@ Links a node to the root, whose ID is always `target:root`. Labels in use: `PHON
 
 ### `report_done`
 
-Not sent if the model produced no report. `summary` is Markdown, and `summary_html` is its server-rendered version.
+Not sent if the model produced no report. `summary` is Markdown, and `summary_html` is its server-rendered version. `confidence` is `null` when the model returned a text report without a score.
 
 ```json
 {
@@ -151,7 +151,7 @@ Not sent if the graph could not be built. `confidence` is `null` when there is n
 
 ### `artifact`
 
-The named file can now be [downloaded](endpoints.md#get-apidownloadinvestigation_idfile_type-download-a-file). Values: `canvas`, `pdf`.
+The named file can now be [downloaded](endpoints.md#get-apidownloadinvestigation_idfile_type-download-a-file). Values: `canvas`, `html`, `pdf`.
 
 ```json
 { "type": "artifact", "data": "pdf" }

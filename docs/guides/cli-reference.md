@@ -14,8 +14,8 @@ Exit codes: `0` success, `1` failure, `2` invalid usage, `130` interrupted. Resu
 |------|-------|-------------|
 | `--language` | `-l` | Output language: `en`, `es`, `pt`, `ar`, `ru` |
 | `--export-json` | | Export results as JSON to `reports/` |
-| `--export-pdf` | | Export a classified-style PDF dossier to `reports/` |
-| `--ai-provider` | | AI provider preset: `deepseek`, `openai`, `groq`, `groq-70b`, `groq-fast`, `openrouter`, `huggingface`, `ollama` |
+| `--export-pdf` | | Export an editorial PDF dossier to `reports/` |
+| `--ai-provider` | | AI provider preset: `deepseek`, `anthropic`, `openai`, `groq`, `groq-70b`, `groq-fast`, `openrouter`, `huggingface`, `ollama` |
 | `--ai-key` | | AI API key for that provider (prefer `osint-d2 doctor setup-ai`, because arguments end up in shell history) |
 | `--ai-save` / `--no-ai-save` | | Save the provider and key to the user config. Off by default |
 | `--proxy` | | Override proxy mode: `residential`, `datacenter` |
@@ -317,7 +317,7 @@ osint-d2 purge [OPTIONS]
 | `--dry-run` | | off | List the files without deleting them |
 | `--yes` | `-y` | off | Delete without asking for confirmation |
 
-At least one of `--target` and `--older-than` is required. Only files with report extensions in `reports/` are deleted.
+At least one of `--target` and `--older-than` is required. Only artifacts from managed cases under `reports/osint-d2/` are deleted. Earlier or manually added files remain on disk.
 
 To delete old reports automatically, set `OSINT_D2_REPORT_RETENTION_DAYS`. The check runs when the dashboard starts and whenever reports are exported.
 

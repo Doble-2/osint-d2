@@ -17,10 +17,10 @@ osint-d2 doctor setup-ai
 From highest to lowest priority:
 
 1. Environment variables
-2. User config: `~/.config/osint-d2/.env` on Linux, `~/Library/Application Support/osint-d2/.env` on macOS, `%APPDATA%\\osint-d2\\.env` on Windows
-3. `.env` in the current directory
+2. `.env` in the current directory
+3. User config: `~/.config/osint-d2/.env` on Linux, `~/Library/Application Support/osint-d2/.env` on macOS, `%APPDATA%\\osint-d2\\.env` on Windows
 
-So the user config overrides a project `.env`. `osint-d2 doctor setup-ai` and `--ai-save` write to the user config, so if a project setting seems to be ignored, check that file.
+`osint-d2 doctor setup-ai` and `--ai-save` write to the user config. A project `.env` or an environment variable can override a saved value. Changing the provider or its URL clears the saved key unless you enter a replacement.
 
 ## Environment Variables
 
@@ -28,8 +28,8 @@ So the user config overrides a project `.env`. `osint-d2 doctor setup-ai` and `-
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `OSINT_D2_AI_PROVIDER` | `deepseek` | Provider this configuration belongs to: `deepseek`, `openai`, `ollama`. The dashboard sends the API key only to this provider. |
-| `OSINT_D2_AI_API_KEY` | — | API key for the AI provider. Required for AI analysis and agent mode. Supports DeepSeek, Groq, OpenRouter, or any OpenAI-compatible API. |
+| `OSINT_D2_AI_PROVIDER` | `deepseek` | Provider this configuration belongs to: `deepseek`, `anthropic`, `openai`, `groq`, `groq-70b`, `groq-fast`, `openrouter`, `huggingface`, `ollama`. The dashboard sends the API key only to this provider. |
+| `OSINT_D2_AI_API_KEY` | — | API key for the AI provider. Required for AI analysis and agent mode. Supports DeepSeek, Anthropic, Groq, OpenRouter, or any OpenAI-compatible API. |
 | `OSINT_D2_AI_BASE_URL` | From the provider | Base URL for the AI API. Set it for other OpenAI-compatible services, or Ollama in another container. |
 | `OSINT_D2_AI_MODEL` | From the provider | Model name to use for analysis. |
 | `OSINT_D2_AI_TIMEOUT_SECONDS` | `45` | Timeout in seconds for AI API calls. |
@@ -70,6 +70,11 @@ So the user config overrides a project `.env`. `osint-d2 doctor setup-ai` and `-
 | `OSINT_D2_SITES_NO_NSFW` | `true` | Exclude NSFW categories from site-list scans. |
 | `OSINT_D2_USERNAME_SITES_PATH` | — | Path to custom username sites JSON (WhatsMyName format). |
 | `OSINT_D2_EMAIL_SITES_PATH` | — | Path to custom email sites JSON. |
+| `OSINT_D2_MAX_ITERATIONS` | `3` | Maximum rounds of identifier expansion in a hunt. |
+| `OSINT_D2_MAX_TOTAL_TARGETS` | `50` | Maximum combined usernames and email addresses in a hunt, including derived identifiers. |
+| `GITHUB_TOKEN` | — | Optional personal access token raising GitHub REST API limits from 60 to 5,000 req/hr. Without a token, OSINT-D2 automatically falls back to public GitHub profile HTML on `403`/`429`. |
+
+Reddit requires approved API access and OAuth credentials supplied as environment variables. See the [Reddit OAuth setup](../guides/reddit.md).
 
 ### Web Server
 
@@ -92,6 +97,14 @@ So the user config overrides a project `.env`. `osint-d2 doctor setup-ai` and `-
 ```env
 OSINT_D2_AI_PROVIDER=deepseek
 OSINT_D2_AI_API_KEY=sk-your-key-here
+```
+
+### Anthropic (Claude)
+
+```env
+OSINT_D2_AI_PROVIDER=anthropic
+OSINT_D2_AI_API_KEY=sk-ant-your-key-here
+# Uses https://api.anthropic.com/v1 and claude-haiku-4-5-20251001 by default
 ```
 
 ### OpenAI

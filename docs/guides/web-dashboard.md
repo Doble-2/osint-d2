@@ -8,6 +8,8 @@ osint-d2 serve              # http://127.0.0.1:8000
 docker compose up -d        # http://localhost:8000
 ```
 
+Select **Explore a sample case** to open a fictional report and inspect the graph, timeline and console. The example runs in the browser without a key, scan or model request. It replaces the displayed results. Download any previous results you need first.
+
 !!! warning "Local tool"
     The dashboard is meant to run on your own machine, and has no authentication by design. Both commands above listen on loopback only. See [Security & Responsible Use](security.md).
 
@@ -22,15 +24,15 @@ docker compose up -d        # http://localhost:8000
 
 ## Run an investigation
 
-1. Enter the **subject name**. It is required, and it is treated as a person's name, never scanned as a username.
-2. Add what you already know: **usernames**, **emails**, and **phone numbers**, separated by commas.
+1. Choose **AI Agent** or **Phone lookup**. The agent asks for at least one identifier or verified account. Phone lookup asks for a phone number.
+2. Add what you already know: **usernames**, **emails**, and **phone numbers**, separated by commas. The case label is optional.
 3. Optionally add **verified accounts** (trust anchors) such as `github:johndoe` or `email:john@example.com`. They give the agent a verified starting point. Without them, attributions are marked as unconfirmed.
-4. Open **Options** to change the mode, AI provider, report language, step limit, or breach check.
-5. Click **Start Investigation**, or press ++enter++ in any field.
+4. Choose the AI provider and report language for agent mode. Open **Options** for the step limit and breach check.
+5. Click **Start Investigation**, or press ++enter++ in the investigation form.
 
-The top bar shows the status. Above the results, a bar shows the subject, the current step (such as `Step 2 / 6`), and the progress. The **Console** tab opens while the agent works, and **Cancel** stops the run immediately. When the run finishes, the **Report** tab opens, or the **Graph** tab if there is no report.
+The top bar shows the status and lets you switch between dark and light Arctic themes or change the interface language. Above the results, a bar shows the subject, the current step (such as `Step 2 / 6`), and the progress. The **Console** tab opens while the agent works, and **Cancel** stops the run immediately. When the run finishes, the **Report** tab opens, or the **Graph** tab if there is no report.
 
-You can reload the page or change the language at any time: the form stays filled in, and a run in progress reconnects. The status **Completed with errors** means a tool failed or a file could not be created, so check the console.
+You can reload the page or change the language at any time: the form stays filled in, and a run in progress reconnects. If the connection drops, use **Reconnect** to resume updates or **Cancel** to stop the run. The status **Completed with errors** means a tool failed or a file could not be created, so check the console.
 
 On small screens the form collapses when a run starts. Use the arrow next to **New investigation** to reopen it.
 
@@ -39,10 +41,11 @@ On small screens the form collapses when a run starts. Use the arrow next to **N
 | Option | Values | Default |
 |--------|--------|---------|
 | Mode | **AI Agent**, **Telecom** | AI Agent |
-| AI provider | DeepSeek, OpenAI, Ollama | `OSINT_D2_AI_PROVIDER` |
+| AI provider | DeepSeek, Anthropic, OpenAI, Groq, OpenRouter, Hugging Face, Ollama | `OSINT_D2_AI_PROVIDER` |
 | Language | `en`, `es`, `pt`, `ar`, `ru` | Interface language |
 | Max steps | 3–15 | 6 |
 | Breach check | On, Off (requires `OSINT_D2_HIBP_API_KEY`) | Off |
+| Sensitive inferences | On, Off (personality, ideology, attack surface) | Off |
 
 **Telecom** mode only looks up the phone numbers you enter. It does not use the AI agent and produces no files.
 
@@ -86,10 +89,11 @@ The confidence score is colored by level, but it's the model's own estimate, not
 
 | Button | File |
 |--------|------|
-| **PDF** | Dossier with the graph page |
+| **HTML** | Dossier that opens in a browser |
+| **PDF** | Dossier with the graph page when available |
 | **Canvas** | Graph for [Obsidian Canvas](https://obsidian.md/canvas) |
 
-The buttons are above the results, next to the subject's name. A button appears only once its file exists. Copies, plus the HTML, SVG, and PNG versions, are saved to `reports/`.
+The buttons are above the results, next to the subject's name. A button appears only once its file exists. The reports, SVG, and PNG versions are saved in a case folder under `reports/osint-d2/`. If the PDF is unavailable, the HTML can still be downloaded.
 
 ---
 
@@ -109,7 +113,7 @@ Arabic uses a right-to-left layout. See [Languages](languages.md) for what each 
 
 | What you see | Cause | Fix |
 |--------------|-------|-----|
-| Yellow "No API key" notice | No key for the selected provider | Set `OSINT_D2_AI_API_KEY` and `OSINT_D2_AI_PROVIDER` in `.env`, restart, or choose Ollama |
+| "No API key" notice | No key for the selected provider | Set `OSINT_D2_AI_API_KEY` and `OSINT_D2_AI_PROVIDER` in `.env`, restart, or choose Ollama |
 | **Failed** with `LLM error: 401` | The provider rejected the key | Check that the key matches the provider, then restart the server |
 | **Failed** with a connection error on Ollama | Ollama is unreachable | Start Ollama. In Docker, set `OSINT_D2_AI_BASE_URL=http://ollama:11434/v1` |
 | `Too many investigations running` | 5 runs are already active | Wait for one to finish, or cancel it |

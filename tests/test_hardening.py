@@ -120,7 +120,7 @@ class TestGuardedFetch:
              patch("adapters.http_client.build_async_client", factory):
             result = json.loads(await execute_tool("fetch_url", {"url": "https://site.example/"}, settings=AppSettings()))
 
-        assert "Too many redirects" in result["error"]
+        assert "redirect limit" in result["error"]
 
     @pytest.mark.asyncio
     async def test_compare_avatars_blocks_internal_urls(self):
@@ -195,7 +195,8 @@ class TestRequestValidation:
             active_sessions[str(i)] = InvestigationSession(str(i), InvestigationRequest(target="x"))
         assert client.post("/api/investigate", json={"target": "x"}).status_code == 429
 
-    def test_finished_sessions_are_evicted(self):
+    def test_finished_sessions_are_evicted(self, monkeypatch):
+        monkeypatch.setenv("OSINT_D2_AI_API_KEY", "test-key")
         for i in range(web_server.MAX_STORED_SESSIONS):
             session = InvestigationSession(str(i), InvestigationRequest(target="x"))
             session.status = "completed"
@@ -291,7 +292,7 @@ class TestArtifactEvents:
             await web_server._export_artifacts(session, AgentResult(person=person), Language.ENGLISH)
 
         artifacts = [e["data"] for e in session.events if e["type"] == "artifact"]
-        assert artifacts == ["canvas"]
+        assert artifacts == ["canvas", "html"]
         report = next(e["data"] for e in session.events if e["type"] == "report_done")
         assert "<strong>ok</strong>" in report["summary_html"]
         assert "<script" not in report["summary_html"]
@@ -471,7 +472,7 @@ class TestReviewFindings:
         with patch("core.services.agent_engine.AsyncOpenAI", return_value=llm):
             engine = AgentEngine(settings=AppSettings(ai_api_key="k"), on_step=lambda s: steps.append(web_server._describe_tool_call(s)))
             await engine.run("x", max_steps=1)
-        assert steps and steps[0].startswith("scan_username(raw=")
+        assert steps and steps[0] == "scan_username()"
 
     def test_rich_markup_in_reasoning_does_not_crash_the_agent_view(self):
         from rich.console import Console

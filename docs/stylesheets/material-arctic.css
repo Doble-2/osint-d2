@@ -1,0 +1,30 @@
+/* GENERATED FROM brand/tokens/brand.json — DO NOT EDIT MANUALLY. */
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: #101820;
+  --md-default-fg-color: #EFF6FA;
+  --md-default-fg-color--light: #92A7B5;
+  --md-default-fg-color--lighter: #92A7B5;
+  --md-primary-fg-color: #101820;
+  --md-primary-bg-color: #EFF6FA;
+  --md-accent-fg-color: #A7DDF5;
+  --md-typeset-a-color: #A7DDF5;
+  --md-code-bg-color: #253745;
+  --md-code-fg-color: #EFF6FA;
+  --md-footer-bg-color: #101820;
+  --md-footer-bg-color--dark: #101820;
+}
+
+[data-md-color-scheme="default"] {
+  --md-default-bg-color: #FFFFFF;
+  --md-default-fg-color: #101820;
+  --md-default-fg-color--light: #456071;
+  --md-default-fg-color--lighter: #456071;
+  --md-primary-fg-color: #101820;
+  --md-primary-bg-color: #EFF6FA;
+  --md-accent-fg-color: #245B7A;
+  --md-typeset-a-color: #245B7A;
+  --md-code-bg-color: #EFF6FA;
+  --md-code-fg-color: #101820;
+  --md-footer-bg-color: #101820;
+  --md-footer-bg-color--dark: #101820;
+}

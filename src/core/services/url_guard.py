@@ -66,72 +66,45 @@ def _is_private_ip(host: str) -> bool:
     return any(addr in net for net in _PRIVATE_RANGES) or not addr.is_global or addr.is_multicast
 
 
-def _resolves_to_private(hostname: str) -> bool:
-    """Resolve *hostname* via DNS and check whether any result is private.
-
-    This catches cases like a custom domain that DNS-resolves to 127.0.0.1
-    or an internal IP (DNS rebinding / split-horizon scenarios).
-    """
-    try:
-        results = socket.getaddrinfo(hostname, None, socket.AF_UNSPEC, socket.SOCK_STREAM)
-    except (socket.gaierror, OSError):
-        # DNS resolution failed — allow the request to proceed (httpx will
-        # raise its own error).
-        return False
-
-    for _family, _type, _proto, _canonname, sockaddr in results:
-        ip_str = sockaddr[0]
-        if _is_private_ip(ip_str):
-            return True
-    return False
-
-
 class SSRFBlockedError(Exception):
-    """Raised when a URL targets a blocked host or private network."""
+    """Raised when a request targets a blocked destination."""
 
 
-def validate_url(url: str) -> str:
-    """Validate *url* for SSRF safety and return the normalised URL.
-
-    Raises
-    ------
-    SSRFBlockedError
-        If the URL targets a private/internal address or a blocked host.
-    ValueError
-        If the URL is malformed.
-
-    Notes
-    -----
-    Only the given URL is checked: callers must re-validate every redirect hop.
-    The check resolves DNS separately from the HTTP client, so a host that
-    changes its answer between both lookups (DNS rebinding) is not covered.
-    """
+def resolve_public_addresses(url: str) -> tuple[str, ...]:
+    """Validate the destination and return only numeric, public addresses."""
+    if "\\" in url or any(ord(char) <= 32 or ord(char) == 127 for char in url):
+        raise ValueError("Invalid character in URL")
     parsed = urlparse(url)
-    scheme = (parsed.scheme or "").lower()
-
-    if scheme not in ("http", "https"):
-        raise ValueError(f"Unsupported URL scheme: {scheme!r}")
-
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError("Unsupported URL scheme")
+    if parsed.username is not None or parsed.password is not None:
+        raise SSRFBlockedError("URL credentials are blocked")
+    if parsed.port == 0:
+        raise ValueError("Invalid URL port")
     host = (parsed.hostname or "").lower().rstrip(".")
     if not host:
         raise ValueError("URL has no hostname")
-
-    # 1) Blocked hostname check
-    if host in _BLOCKED_HOSTS:
-        raise SSRFBlockedError(
-            f"Blocked: {host!r} is a known internal/IMDS hostname"
-        )
-
-    # 2) Literal IP check
+    if "%" in host:
+        raise ValueError("Invalid character in hostname")
+    if host in _BLOCKED_HOSTS or host.endswith((".localhost", ".local", ".internal")):
+        raise SSRFBlockedError(f"Blocked: {host!r} is an internal/IMDS hostname")
     if _is_private_ip(host):
-        raise SSRFBlockedError(
-            f"Blocked: {host!r} is in a private/reserved IP range"
-        )
+        raise SSRFBlockedError(f"Blocked: {host!r} is in a private/reserved IP range")
 
-    # 3) DNS resolution check (catches DNS rebinding to internal IPs)
-    if _resolves_to_private(host):
-        raise SSRFBlockedError(
-            f"Blocked: {host!r} resolves to a private/reserved IP address"
-        )
+    try:
+        literal = ipaddress.ip_address(host)
+    except ValueError:
+        results = socket.getaddrinfo(host, None, socket.AF_UNSPEC, socket.SOCK_STREAM)
+        addresses = tuple(dict.fromkeys(str(ipaddress.ip_address(item[4][0])) for item in results))
+        if not addresses:
+            raise OSError("No addresses found for destination")
+        if any(_is_private_ip(address) for address in addresses):
+            raise SSRFBlockedError(f"Blocked: {host!r} resolves to a private/reserved IP address")
+        return addresses
+    return (str(literal),)
 
+
+def validate_url(url: str) -> str:
+    """Validate one URL. Use guarded_request for HTTP with redirects and DNS pinning."""
+    resolve_public_addresses(url)
     return url

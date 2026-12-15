@@ -1,13 +1,12 @@
-"""Vector memory & semantic correlation store for OSINT-D2.
+"""In-memory BM25 and character n-gram index for OSINT-D2.
 
 Features:
-- Pure Python lightweight vector store (TF-IDF + cosine similarity).
+- Pure Python term retrieval with BM25 and text comparison with cosine similarity.
 - Character n-gram stylometry with a minimum-length guard.
 - Accent folding and light stemming so "desarrollo" matches "desarrollador"
   and "calderon" matches "calderón".
 - Language-aware stopword removal (ES/EN/PT).
-- Stores snippets, bios, tweets, forum posts and scraped web pages.
-- Allows semantic retrieval and stylometric correlation between target profiles.
+- The agent indexes only profile text already collected in the current investigation.
 
 Design constraint: pure Python, no heavy dependencies (no numpy/scipy). Sparse
 dicts plus cosine similarity keep the deploy clean on Apple Silicon.
@@ -115,9 +114,7 @@ def stem(token: str) -> str:
 def _tokenize(text: str) -> list[str]:
     """Lowercase, fold accents, split on non-word, stem and drop stopwords.
 
-    Returns content-bearing tokens only. If everything is a stopword the
-    original tokens are kept, so an all-stopword query is still searchable
-    rather than silently returning nothing.
+    Returns content-bearing tokens only. All-stopword queries produce no tokens.
     """
     folded = fold_accents(text.lower())
     raw = re.findall(r"[\w'-]+", folded)
@@ -179,7 +176,7 @@ class DocumentChunk:
 
 
 class VectorStore:
-    """In-memory lightweight TF-IDF semantic & stylometric vector engine."""
+    """In-memory BM25 term retrieval and stylometric text comparison."""
 
     def __init__(self) -> None:
         self.chunks: list[DocumentChunk] = []
@@ -318,7 +315,7 @@ class VectorStore:
         limit: int = 3,
         min_chars: int = MIN_STYLOMETRY_CHARS,
     ) -> list[dict[str, Any]]:
-        """Stylometric similarity to find probable author matches.
+        """Rank snippets by character n-gram cosine similarity.
 
         Samples and candidate documents shorter than ``min_chars`` are skipped:
         below that the character n-gram space is too small to mean anything and

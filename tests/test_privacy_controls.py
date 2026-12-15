@@ -12,7 +12,7 @@ from typer.main import get_command
 from typer.testing import CliRunner
 
 from adapters import ai_analyst
-from adapters.report_store import find_reports, purge_expired
+from adapters.report_store import find_reports, new_report_dir, purge_expired
 from cli.main import app
 from core.config import AppSettings
 from core.domain.language import Language
@@ -94,57 +94,58 @@ def _touch(folder, name, *, age_days=0):
 
 class TestReportStore:
     def test_target_match_is_exact(self, tmp_path):
-        mine = [
-            _touch(tmp_path, "ana.pdf"), _touch(tmp_path, "ana.json"), _touch(tmp_path, "ana_graph.html"),
-            _touch(tmp_path, "ana_deadbeef.canvas"), _touch(tmp_path, "ana_deadbeef_dossier.pdf"),
-            _touch(tmp_path, "ana_deadbeef_grafo.svg"),
-        ]
-        _touch(tmp_path, "ana_maria.pdf")
-        _touch(tmp_path, "ana-b.pdf")
+        case = new_report_dir("ana", reports_dir=tmp_path)
+        mine = [_touch(case, name) for name in ("ana.pdf", "ana.json", "ana_graph.html", "ana_grafo.svg")]
+        other = new_report_dir("ana_maria", reports_dir=tmp_path)
+        _touch(other, "ana_maria.pdf")
+        _touch(tmp_path, "ana.pdf")
         assert find_reports(reports_dir=tmp_path, target="ana") == sorted(mine)
 
     def test_retention_deletes_only_old_reports(self, tmp_path):
-        old, fresh = _touch(tmp_path, "a.pdf", age_days=40), _touch(tmp_path, "b.pdf", age_days=1)
-        notes = _touch(tmp_path, "notes.txt", age_days=40)
+        case = new_report_dir("a", reports_dir=tmp_path)
+        old = _touch(case, "a.pdf", age_days=40)
+        fresh = _touch(case, "a.json", age_days=1)
+        notes = _touch(case, "notes.json", age_days=40)
+        legacy = _touch(tmp_path, "a.pdf", age_days=40)
         assert purge_expired(30, reports_dir=tmp_path) == 1
-        assert not old.exists() and fresh.exists() and notes.exists()
+        assert not old.exists() and all(path.exists() for path in (fresh, notes, legacy))
 
     def test_no_retention_keeps_everything(self, tmp_path):
-        old = _touch(tmp_path, "a.pdf", age_days=999)
+        case = new_report_dir("a", reports_dir=tmp_path)
+        old = _touch(case, "a.pdf", age_days=999)
         assert purge_expired(None, reports_dir=tmp_path) == 0
         assert old.exists()
 
     def test_symlinks_are_left_alone(self, tmp_path):
-        outside = tmp_path / "outside.pdf"
-        outside.write_text("keep")
-        folder = tmp_path / "reports"
-        folder.mkdir()
-        (folder / "a.pdf").symlink_to(outside)
-        assert find_reports(reports_dir=folder, target="a") == []
+        outside = _touch(tmp_path, "outside.pdf")
+        case = new_report_dir("a", reports_dir=tmp_path)
+        (case / "a.pdf").symlink_to(outside)
+        assert find_reports(reports_dir=tmp_path, target="a") == []
 
 
 class TestPurgeCommand:
     def _run(self, tmp_path, monkeypatch, *args, **kwargs):
         monkeypatch.chdir(tmp_path)
-        (tmp_path / "reports").mkdir(exist_ok=True)
-        _touch(tmp_path / "reports", "ana.pdf")
+        self.managed = _touch(new_report_dir("ana"), "ana.pdf")
+        self.legacy = _touch(tmp_path / "reports", "ana.pdf")
         return CliRunner().invoke(app, ["purge", *args], **kwargs)
 
     def test_needs_a_filter(self, tmp_path, monkeypatch):
         assert self._run(tmp_path, monkeypatch).exit_code != 0
-        assert (tmp_path / "reports" / "ana.pdf").exists()
+        assert self.managed.exists()
 
     def test_dry_run_deletes_nothing(self, tmp_path, monkeypatch):
         assert self._run(tmp_path, monkeypatch, "--target", "ana", "--dry-run").exit_code == 0
-        assert (tmp_path / "reports" / "ana.pdf").exists()
+        assert self.managed.exists()
 
     def test_declining_deletes_nothing(self, tmp_path, monkeypatch):
         assert self._run(tmp_path, monkeypatch, "--target", "ana", input="n\n").exit_code != 0
-        assert (tmp_path / "reports" / "ana.pdf").exists()
+        assert self.managed.exists()
 
     def test_yes_deletes(self, tmp_path, monkeypatch):
         assert self._run(tmp_path, monkeypatch, "--target", "ana", "--yes").exit_code == 0
-        assert not (tmp_path / "reports" / "ana.pdf").exists()
+        assert not self.managed.exists()
+        assert self.legacy.exists()
 
 
 def _tool_call(name, args):

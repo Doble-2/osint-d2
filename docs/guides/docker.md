@@ -7,7 +7,7 @@ curl -fsSLO https://raw.githubusercontent.com/Doble-2/osint-d2/main/scripts/inst
 sh install-docker.sh
 ```
 
-This creates an `osint-d2` folder with the Compose file, a `.env` for your AI key, and a `reports` folder.
+This creates an `osint-d2` folder with the Compose file and a `.env` for your AI key. Reports persist in a Docker volume.
 
 Open **http://localhost:8000** to access the web dashboard.
 
@@ -31,7 +31,7 @@ All OSINT-D2 configuration uses the `OSINT_D2_` prefix. Edit your `.env` file:
 
 | Variable | Description | Example |
 |----------|-------------|---------|
-| `OSINT_D2_AI_PROVIDER` | Provider name | `deepseek`, `openai`, `ollama` |
+| `OSINT_D2_AI_PROVIDER` | Provider name | `deepseek`, `anthropic`, `openai`, `ollama` |
 | `OSINT_D2_AI_API_KEY` | API key (not needed for Ollama) | `sk-xxxxxxxx` |
 | `OSINT_D2_AI_BASE_URL` | Provider endpoint (optional) | `http://ollama:11434/v1` |
 | `OSINT_D2_AI_MODEL` | Model to use (optional) | `deepseek-chat` |
@@ -94,7 +94,7 @@ OSINT_D2_CORS_ORIGINS=http://192.168.1.100:8000,http://my-server.local:8000
 
 ---
 
-## Ollama (Fully Offline)
+## Ollama (Local AI)
 
 Run LLM inference locally, so scan results don't go to an AI provider. Scans still contact the sites being checked.
 
@@ -133,21 +133,19 @@ docker compose exec ollama ollama pull llama3.1
 
 ## Volumes
 
-Reports are stored in `/app/reports` inside the container. Mount a local directory to persist them:
+Compose persists `/app/reports` in the named volume `osint-d2-reports`. Download HTML, PDF or Canvas from the dashboard. To copy all saved reports to your computer, run this from the Compose directory:
 
-```yaml
-volumes:
-  - ./reports:/app/reports
+```bash
+docker compose cp osint-d2:/app/reports ./exports
 ```
 
-!!! warning "Volume permissions"
-    The container runs as user `osint` (UID 1000). Ensure the mounted directory is writable by UID 1000:
+To keep using an existing host `reports/` directory with the updated Compose file, set this in `.env` before recreating the container:
 
-    ```bash
-    mkdir -p ./reports && chmod 777 ./reports
-    # or, for tighter permissions:
-    chown 1000:1000 ./reports
-    ```
+```env
+OSINT_REPORTS_SOURCE=./reports
+```
+
+The host directory must be writable by the mapped container user. Rootless Docker can map container UID 1000 to a different host UID. Existing files stay in the host directory when you switch to the named volume.
 
 ---
 

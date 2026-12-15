@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import json
 import subprocess
 import sys
@@ -15,7 +16,14 @@ from typer.testing import CliRunner
 from cli.main import app
 from core.domain.models import PersonEntity
 
-runner = CliRunner(mix_stderr=False)
+
+def _make_cli_runner() -> CliRunner:
+    if "mix_stderr" in inspect.signature(CliRunner.__init__).parameters:
+        return CliRunner(mix_stderr=False)
+    return CliRunner()
+
+
+runner = _make_cli_runner()
 SRC = Path(__file__).resolve().parent.parent / "src"
 
 
@@ -209,7 +217,8 @@ class TestAgentOutput:
 
         with patch("core.services.agent_engine.AgentEngine.run", new=fake_run):
             result = runner.invoke(app, ["agent", "x"])
-        assert result.exit_code == 0, result.stderr
+        assert result.exit_code == 1, result.stderr
+        assert "finished without a report" in result.output
 
 
 class TestDoctor:

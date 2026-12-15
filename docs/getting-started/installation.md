@@ -15,6 +15,8 @@ These are optional. Scans work without them:
 
 === "pipx (recommended)"
 
+    Install pipx and Git first. If `osint-d2` is not found after installation, run `pipx ensurepath` and reopen your terminal.
+
     ```bash
     pipx install git+https://github.com/Doble-2/osint-d2.git
     osint-d2 scan johndoe
@@ -62,19 +64,10 @@ These are optional. Scans work without them:
     poetry run pyinstaller -y packaging/pyinstaller/osint-d2.spec
     ```
 
-    The binary is output to `dist/osint-d2/`. Then install what it needs:
-
-    ```bash
-    # Required for dashboard PDFs and graph images:
-    playwright install chromium
-
-    # Required for PDF generation (system packages):
-    # Ubuntu: sudo apt-get install libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
-    # macOS:  brew install pango
-    ```
+    The binary is output to `dist/osint-d2/`. Run `./osint-d2 --help` from that folder on macOS or Linux, or `.\osint-d2.exe --help` in PowerShell on Windows.
 
     !!! warning "Native dependencies"
-        The standalone binary bundles Python code but **not** native system libraries. CLI PDFs require Pango on the host, and dashboard PDFs and graph images require Chromium.
+        The standalone binary bundles Python code. Install [Pango](#system-dependencies) for CLI PDFs or use the HTML fallback. For a dashboard that can install Chromium for PDFs and graph images, use pipx or Docker.
 
 ---
 
@@ -82,10 +75,13 @@ These are optional. Scans work without them:
 
 The binaries bundle the Python code, but not Chromium or Pango. Scans work right away.
 
-They aren't signed, so your system may warn you. Only continue if you downloaded the file from the project's [Releases](https://github.com/Doble-2/osint-d2/releases):
+For releases with GitHub attestations, verify the downloaded archive before extraction. Replace `FILE` with the archive path.
 
-- **macOS:** after extracting, run `xattr -dr com.apple.quarantine osint-d2`
-- **Windows:** in the SmartScreen window, choose **More info**, then **Run anyway**
+```bash
+gh attestation verify FILE --repo Doble-2/osint-d2
+```
+
+Check the repository, release tag and workflow in the output. If verification fails or an older release lacks an attestation, use pipx or build from reviewed source. Attestations establish archive provenance. The executables still lack native OS signatures and may trigger warnings.
 
 To avoid these warnings, install with pipx or Docker.
 
@@ -115,6 +111,8 @@ Playwright and WeasyPrint require native libraries for headless browser renderin
 
     ```bash
     brew install pango
+    export DYLD_FALLBACK_LIBRARY_PATH="$(brew --prefix)/lib:${DYLD_FALLBACK_LIBRARY_PATH:-$HOME/lib:/usr/local/lib:/usr/lib}"
+    osint-d2 doctor run
     ```
 
 === "Windows"
@@ -145,6 +143,14 @@ Direct scans work without an LLM. Agent Mode needs one, and AI analysis uses it 
     ```env
     OSINT_D2_AI_PROVIDER=deepseek
     OSINT_D2_AI_API_KEY=sk-xxxxxxxxxxxxxxxx
+    ```
+
+=== "Anthropic (Claude)"
+
+    ```env
+    OSINT_D2_AI_PROVIDER=anthropic
+    OSINT_D2_AI_API_KEY=sk-ant-xxxxxxxxxxxxxxxx
+    # Uses https://api.anthropic.com/v1 and claude-haiku-4-5-20251001 by default
     ```
 
 === "OpenAI"
@@ -210,3 +216,7 @@ osint-d2 hunt -u johndoe --sherlock
 
 !!! tip "No `pip install sherlock-project` needed"
     Unlike earlier versions, OSINT-D2 v3.0 does not depend on the `sherlock-project` pip package. The manifest is fetched on demand and cached locally in `data/`.
+
+The Sherlock manifest is pinned to upstream commit `8d04b636979db6f0895c16e2526e7e21f0184526` with SHA-256 `3fdfc6694c5cd99798881215554b09e617c6d5284a6219fae309882566a9fb30`. Downloaded bytes and cached bytes are checked before use; an outdated or modified cache is downloaded again. A failed verification leaves the existing cache untouched.
+
+To update the manifest, select and review an upstream commit, download `sherlock_project/resources/data.json` from that commit, calculate its SHA-256 over the original bytes (for example, `shasum -a 256 data.json`), and update both constants in `src/core/resources_loader.py` and the values documented here. Run `pytest tests/test_resources_loader.py` afterwards.

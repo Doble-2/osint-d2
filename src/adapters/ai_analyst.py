@@ -47,7 +47,7 @@ except Exception:  # pragma: no cover
 
 from core.config import AppSettings  # noqa: E402
 from core.domain.language import Language  # noqa: E402
-from core.services.report_scope import SCOPE_RESTRICTION, strip_sensitive_sections
+from core.services.report_scope import SCOPE_RESTRICTION, restricted_summary
 from core.domain.models import AnalysisReport, PersonEntity  # noqa: E402
 
 logger = logging.getLogger(__name__)
@@ -690,7 +690,7 @@ def _heuristic_analysis(*, person: PersonEntity, language: Language, reason: str
     )
 
 
-def _looks_like_template_response(*, parsed: _AIReportPayload) -> bool:
+def _looks_like_template_response(*, parsed: _AIReportPayload, allow_empty_highlights: bool = False) -> bool:
     summary = (parsed.summary or "").strip().lower()
     if summary in (
         "markdown text with the six sections above.",
@@ -704,7 +704,7 @@ def _looks_like_template_response(*, parsed: _AIReportPayload) -> bool:
         "3-5 high impact deductions.",
     }
     hl = [str(x).strip().lower() for x in (parsed.highlights or []) if isinstance(x, str)]
-    if not hl:
+    if not hl and not allow_empty_highlights:
         return True
     if len(hl) == 1 and hl[0] in placeholders:
         return True
@@ -725,8 +725,12 @@ async def analyze_person(
     settings = settings or AppSettings()
     report = await _analyze_person(person=person, language=language, settings=settings)
     if not settings.sensitive_inferences:
-        # raw guarda la respuesta original del modelo, con lo que se acaba de quitar.
-        report.summary = strip_sensitive_sections(report.summary) or report.summary
+        summary = restricted_summary(report.summary)
+        if not summary:
+            report = _heuristic_analysis(person=person, language=language, reason="out_of_scope_report")
+            summary = restricted_summary(report.summary)
+        report.summary = summary
+        report.highlights = []
         report.raw = {key: value for key, value in report.raw.items() if key == "reason"}
     return report
 
@@ -892,7 +896,7 @@ async def _analyze_person(
             missing_sections = not _summary_has_sections(
                 summary=parsed.summary, expected_sections=expected_sections,
             )
-            if _looks_like_template_response(parsed=parsed) or missing_sections:
+            if _looks_like_template_response(parsed=parsed, allow_empty_highlights=not settings.sensitive_inferences) or missing_sections:
                 last_error = ValueError("ai_returned_template")
                 if attempt >= settings.ai_max_retries:
                     break
@@ -935,6 +939,12 @@ async def _analyze_person(
                             "'highlights' must be a real list grounded in the provided evidence."
                         )
                 if not settings.sensitive_inferences:
+                    fix = fix.replace("y 'highlights' debe ser una lista real basada en la evidencia recibida.", "y 'highlights' debe ser [].")
+                    fix = fix.replace("'highlights' debe ser una lista real basada en la evidencia recibida.", "'highlights' debe ser [].")
+                    fix = fix.replace("e 'highlights' deve ser uma lista real baseada nas evidências fornecidas.", "e 'highlights' deve ser [].")
+                    fix = fix.replace("'highlights' deve ser uma lista real baseada nas evidências fornecidas.", "'highlights' deve ser [].")
+                    fix = fix.replace("and 'highlights' must be a real list grounded in the provided evidence.", "and 'highlights' must be [].")
+                    fix = fix.replace("'highlights' must be a real list grounded in the provided evidence.", "'highlights' must be [].")
                     fix += " " + SCOPE_RESTRICTION[language]
                 request_messages.append({"role": "user", "content": fix})
                 await asyncio.sleep(0.5)

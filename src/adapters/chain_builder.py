@@ -386,26 +386,24 @@ class ChainBuilder:
                 ))
                 last_id = nid
 
-            # ── correlate_stylometry → conclusión de autoría ─────────────
+            # ── correlate_stylometry → similitud del texto ───────────────
             elif tool == "correlate_stylometry":
                 sample = str(args.get("sample_text", "")).strip()
                 nid = f"pivot:style:{order}"
                 # Extraer score si está en el resultado
                 score = None
-                if result:
-                    m = re.search(r"(0\.\d+|1\.0)", str(result))
-                    if m:
-                        try:
-                            score = float(m.group(1))
-                        except Exception:
-                            score = None
+                try:
+                    matches = json.loads(result or "{}").get("stylometric_matches", [])
+                    if matches:
+                        score = float(matches[0]["stylometric_score"])
+                except (AttributeError, KeyError, TypeError, ValueError):
+                    pass
                 label = strings["stylometry_title"]
                 if score is not None:
-                    label += "\n" + strings["same_author"].format(n=int(score * 100))
+                    label += f"\n{score:.2f}"
                 add_node(
                     nid, label, "Finding",
                     evidence=(evidence or sample[:120]),
-                    correlation=score,
                     data=step_data,
                 )
                 edges.append(GraphEdge(

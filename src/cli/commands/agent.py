@@ -127,7 +127,7 @@ def agent(
 
     if not settings.ai_api_key and settings.ai_provider.lower() != "ollama":
         err_console.print(
-            "[red]Error:[/red] Agent mode needs an AI provider key. "
+            "[status.error]Error:[/status.error] Agent mode needs an AI provider key. "
             "Run [bold]osint-d2 doctor setup-ai[/bold], set OSINT_D2_AI_API_KEY, or use Ollama.",
         )
         raise typer.Exit(1)
@@ -163,15 +163,17 @@ async def agent_async(
     export_html: bool = False,
     trust_anchors: list[str],
 ) -> None:
+    from adapters.evidence_presentation import present_profile_evidence
     from core.services.agent_engine import AgentEngine, AgentStep
 
     console = out_console
     console.print(
         Panel(
-            f"Objective: [yellow]{escape(objective)}[/yellow]\n"
-            f"Max steps: [green]{max_steps}[/green]  Model: [green]{escape(settings.ai_model)}[/green]",
-            title="OSINT-D2 Agent",
-            border_style="bright_cyan",
+            f"Objective: [brand.ink]{escape(objective)}[/brand.ink]\n"
+            f"Max steps: [brand]{max_steps}[/brand]  |  Model: [brand.muted]{escape(settings.ai_model)}[/brand.muted]",
+            title="OSINT-D2  /  UNSEEN Agent",
+            title_align="left",
+            border_style="brand.border",
             expand=False,
         )
     )
@@ -191,15 +193,15 @@ async def agent_async(
                     except Exception:
                         n_highlights = raw_hl.count("',") + (1 if raw_hl.strip() else 0)
                 console.print(
-                    f"  📋 [bold]Step {step.step_number}/{max_steps}:[/bold] "
-                    f"[cyan]generate_report[/cyan]"
+                    f"  [brand][REP][/brand] [bold]Step {step.step_number}/{max_steps}:[/bold] "
+                    f"[status.running]generate_report[/status.running]"
                     f"(confidence={escape(str(confidence))}, highlights={n_highlights})"
                 )
             else:
                 args_str = ", ".join(f'{k}="{v}"' for k, v in step.tool_args.items())
                 console.print(
-                    f"  🔍 [bold]Step {step.step_number}/{max_steps}:[/bold] "
-                    f"[cyan]{escape(str(step.tool_name))}[/cyan]({escape(args_str)})"
+                    f"  [status.running][RUN][/status.running] [bold]Step {step.step_number}/{max_steps}:[/bold] "
+                    f"[brand]{escape(str(step.tool_name))}[/brand]({escape(args_str)})"
                 )
                 if step.tool_result:
                     try:
@@ -207,17 +209,16 @@ async def agent_async(
                         confirmed = data.get("confirmed", "?")
                         total = data.get("total_scanned", "?")
                         console.print(
-                            f"     → [green]{confirmed}[/green] confirmed / {total} scanned"
+                            f"        [evidence.observed][OBS][/evidence.observed] "
+                            f"{confirmed} observed / {total} checked"
                         )
                     except Exception:
                         pass
-        elif step.reasoning:
+        elif step.reasoning and not step.reasoning.startswith("LLM error:"):
             console.print(
-                f"\n  🧠 [bold]Step {step.step_number}/{max_steps}:[/bold] [dim]Reasoning...[/dim]"
+                f"\n  [brand.muted][STEP {step.step_number}/{max_steps}][/brand.muted] "
+                f"[brand.muted]{escape(step.reasoning[:200].replace(chr(10), ' '))}[/brand.muted]\n"
             )
-            # Show first 200 chars of reasoning.
-            preview = step.reasoning[:200].replace("\n", " ")
-            console.print(f"     [italic dim]{escape(preview)}[/italic dim]\n")
 
     engine = AgentEngine(
         settings=settings,
@@ -225,7 +226,7 @@ async def agent_async(
         on_step=on_step,
     )
 
-    with console.status("[bold green]Agent is thinking...", spinner="dots"):
+    with console.status("[status.running]Agent is evaluating sources...", spinner="dots"):
         result = await engine.run(
             objective,
             language=language,
@@ -236,42 +237,22 @@ async def agent_async(
     console.print()
     person = result.person
 
-    # ── Trust anchor filtering ──
-    if trust_anchors:
-        from core.services.trust_anchor import (
-            TrustAnchor, build_reference_from_profiles, filter_profiles_by_trust,
-        )
-        anchors = [TrustAnchor.parse(a) for a in trust_anchors]
-        ref = build_reference_from_profiles(person.profiles, anchors)
-        if not ref.is_empty():
-            before_count = sum(1 for p in person.profiles if p.exists)
-            filter_profiles_by_trust(person.profiles, ref, remove=True)
-            after_count = sum(
-                1 for p in person.profiles
-                if p.exists and not (
-                    isinstance(p.metadata, dict) and p.metadata.get("trust_discarded")
-                )
-            )
-            discarded = before_count - after_count
-            if discarded:
-                console.print(
-                    f"  [yellow]🛡️ Trust anchors discarded {discarded} "
-                    f"false positive(s)[/yellow]\n"
-                )
-
-    if result.finished_naturally:
+    if result.finished_naturally and person.analysis:
         console.print(
-            f"  [bold green]✓[/bold green] Agent concluded in "
+            f"  [status.success][OK][/status.success] Agent concluded in "
             f"[bold]{result.total_steps}[/bold] steps.\n"
         )
     elif result.person.analysis:
         console.print(
-            f"  [bold yellow]⚠[/bold yellow] Agent ran out of steps; the report covers "
+            f"  [status.warning][PARTIAL][/status.warning] Agent ran out of steps; the report covers "
             f"what it found in {result.total_steps} step(s).\n"
         )
     else:
+        reason = next((s.reasoning for s in reversed(result.steps) if s.reasoning and s.reasoning.startswith("LLM error:")), None)
+        if reason:
+            console.print(f"  [status.error]{escape(reason)}[/status.error]")
         console.print(
-            f"  [bold yellow]⚠[/bold yellow] Agent finished without a report "
+            f"  [status.warning][WARN][/status.warning] Agent finished without a report "
             f"after {result.total_steps} step(s).\n"
         )
 
@@ -280,7 +261,7 @@ async def agent_async(
         panel = build_analysis_panel(person.analysis)
         console.print(panel)
 
-    # Show only confirmed profiles (the full table goes into the PDF).
+    # Show only observed profiles (the full table goes into the PDF).
     confirmed = [p for p in person.profiles if p.exists]
     if confirmed:
         from rich.table import Table as RichTable
@@ -295,26 +276,30 @@ async def agent_async(
                 unique_confirmed.append(p)
 
         tbl = RichTable(
-            title="Confirmed Profiles",
-            title_style="bold bright_cyan",
-            border_style="dim",
-            show_lines=False,
+            title="Observed Profiles",
+            title_style="brand",
+            border_style="brand.border",
+            show_lines=console.width < 80,
         )
-        tbl.add_column("Network", style="bold")
-        tbl.add_column("Username")
-        tbl.add_column("URL", style="dim")
+        tbl.add_column("Network", style="brand")
+        tbl.add_column("Username", style="brand.ink")
+        tbl.add_column("Attribution")
+        tbl.add_column("URL", style="brand.link", overflow="fold")
         for p in unique_confirmed:
+            ev = present_profile_evidence(p)
+            url_txt = str(p.url)[:72] + ("…" if len(str(p.url)) > 72 else "")
             tbl.add_row(
                 p.network_name,
                 p.username,
-                str(p.url)[:72] + ("…" if len(str(p.url)) > 72 else ""),
+                f"[{ev.epistemic_style}]{ev.epistemic_label}[/{ev.epistemic_style}]",
+                url_txt,
             )
         console.print()
         console.print(tbl)
         console.print(
-            f"\n  [dim]{len(unique_confirmed)} confirmed / "
-            f"{len(person.profiles)} total scanned "
-            f"(full table in PDF)[/dim]\n"
+            f"\n  [brand.muted]{len(unique_confirmed)} observed / "
+            f"{len(person.profiles)} total checked "
+            f"(full table in PDF)[/brand.muted]\n"
         )
 
     # Exports.
@@ -327,3 +312,5 @@ async def agent_async(
         export_html=export_html,
         language=language,
     )
+    if person.analysis is None:
+        raise typer.Exit(1)

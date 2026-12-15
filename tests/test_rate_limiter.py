@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+from contextlib import asynccontextmanager
 
 import httpx
 import pytest
@@ -226,6 +227,10 @@ class TestDomainRateLimiterThrottle:
 # ---------------------------------------------------------------------------
 
 class TestRequestWithRetry:
+    @pytest.fixture(autouse=True)
+    def _mock_dns(self, monkeypatch):
+        monkeypatch.setattr("adapters.http_client.resolve_public_addresses", lambda url: ("93.184.215.14",))
+
     @pytest.mark.asyncio
     async def test_success_no_retry(self):
         """Request exitoso no reintenta."""
@@ -240,6 +245,10 @@ class TestRequestWithRetry:
         call_count = 0
 
         class MockClient:
+            @asynccontextmanager
+            async def stream(self, method, url, **kwargs):
+                yield await self.get(url)
+
             async def get(self, url, headers=None):
                 nonlocal call_count
                 call_count += 1
@@ -276,6 +285,10 @@ class TestRequestWithRetry:
         call_count = 0
 
         class MockClient:
+            @asynccontextmanager
+            async def stream(self, method, url, **kwargs):
+                yield await self.get(url)
+
             async def get(self, url, headers=None):
                 nonlocal call_count
                 resp = responses[min(call_count, len(responses) - 1)]
@@ -307,6 +320,10 @@ class TestRequestWithRetry:
         call_count = 0
 
         class MockClient:
+            @asynccontextmanager
+            async def stream(self, method, url, **kwargs):
+                yield await self.get(url)
+
             async def get(self, url, headers=None):
                 nonlocal call_count
                 call_count += 1
@@ -337,6 +354,10 @@ class TestRequestWithRetry:
         call_count = 0
 
         class MockClient:
+            @asynccontextmanager
+            async def stream(self, method, url, **kwargs):
+                yield await self.get(url)
+
             async def get(self, url, headers=None):
                 nonlocal call_count
                 call_count += 1
@@ -365,6 +386,10 @@ class TestRequestWithRetry:
         call_count = 0
 
         class MockClient:
+            @asynccontextmanager
+            async def stream(self, method, url, **kwargs):
+                yield await self.get(url)
+
             async def get(self, url, headers=None):
                 nonlocal call_count
                 resp = responses[min(call_count, len(responses) - 1)]
@@ -395,6 +420,10 @@ class TestRequestWithRetry:
         call_count = 0
 
         class MockClient:
+            @asynccontextmanager
+            async def stream(self, method, url, **kwargs):
+                yield await self.get(url)
+
             async def get(self, url, headers=None):
                 nonlocal call_count
                 call_count += 1

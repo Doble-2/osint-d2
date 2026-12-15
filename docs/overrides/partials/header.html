@@ -1,0 +1,117 @@
+{#-
+  UNSEEN / ARCTIC single-row documentation navbar override.
+  Preserves Material for MkDocs search, palette toggle, and mobile drawer hooks.
+-#}
+{% macro tab_url(item) -%}
+  {%- if item.children -%}
+    {{ tab_url(item.children | first) }}
+  {%- else -%}
+    {{ item.url | url }}
+  {%- endif -%}
+{%- endmacro %}
+
+<header class="md-header os-header" data-md-component="header">
+  <nav class="md-header__inner md-grid os-header__inner" aria-label="{{ lang.t('header') }}">
+    <div class="os-header__brand">
+      <a
+        href="{{ config.extra.homepage | d(nav.homepage.url, true) | url }}"
+        title="{{ config.site_name | e }}"
+        class="os-brand-link"
+        aria-label="{{ config.site_name }}"
+        data-md-component="logo"
+      >
+        <svg class="os-brand-mark" xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 200 200" aria-hidden="true">
+          <g fill="currentColor">
+            <g transform="translate(100 115.877132) rotate(0) translate(0 -63.508530)"><path d="M0 0 L-15.5 26.846788 A31 31 0 1 1 15.5 26.846788 Z"/></g>
+            <g transform="translate(100 115.877132) rotate(120) translate(0 -63.508530)"><path d="M0 0 L-15.5 26.846788 A31 31 0 1 1 15.5 26.846788 Z"/></g>
+            <g transform="translate(100 115.877132) rotate(240) translate(0 -63.508530)"><path d="M0 0 L-15.5 26.846788 A31 31 0 1 1 15.5 26.846788 Z"/></g>
+          </g>
+        </svg>
+        <span class="os-brand-name">{{ config.site_name }}</span>
+      </a>
+      <a href="{{ 'getting-started/quickstart/' | url }}" class="os-brand-pill" title="Documentation">DOCS</a>
+    </div>
+
+    <div class="md-header__title os-sr-only" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">{{ config.site_name }}</span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            {% if page.meta and page.meta.title %}
+              {{ page.meta.title }}
+            {% else %}
+              {{ page.title }}
+            {% endif %}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    {% if "navigation.tabs" in features %}
+      <nav class="os-header__nav" aria-label="{{ lang.t('tabs') }}" data-md-component="tabs">
+        <ul class="os-header__list">
+          {% for nav_item in nav.items %}
+            {% if not nav_item.is_homepage %}
+              <li class="os-header__item">
+                <a
+                  href="{{ tab_url(nav_item) }}"
+                  class="os-header__link{% if nav_item.active %} os-header__link--active{% endif %}"
+                  {% if nav_item.active %}aria-current="page"{% endif %}
+                >
+                  {{ nav_item.title }}
+                </a>
+              </li>
+            {% endif %}
+          {% endfor %}
+        </ul>
+      </nav>
+    {% endif %}
+
+    <div class="os-header__actions">
+      {% if "material/search" in config.plugins %}
+        {% set search = config.plugins["material/search"] | attr("config") %}
+        {% if search.enabled %}
+          <label class="md-header__button md-icon os-header__icon os-search-trigger" for="__search" aria-label="{{ lang.t('search') }}" title="{{ lang.t('search') }}">
+            {% set icon = config.theme.icon.search or "material/magnify" %}
+            {% include ".icons/" ~ icon ~ ".svg" %}
+          </label>
+          {% include "partials/search.html" %}
+        {% endif %}
+      {% endif %}
+
+      {% if config.theme.palette %}
+        {% if not config.theme.palette is mapping %}
+          {% include "partials/palette.html" %}
+        {% endif %}
+      {% endif %}
+      {% if not config.theme.palette is mapping %}
+        {% include "partials/javascripts/palette.html" %}
+      {% endif %}
+
+      {% if config.extra.alternate %}
+        {% include "partials/alternate.html" %}
+      {% endif %}
+
+      {% if config.repo_url %}
+        <a
+          href="{{ config.repo_url }}"
+          title="{{ config.repo_name }} — GitHub"
+          aria-label="GitHub repository"
+          class="os-header__icon os-header__repo"
+          data-md-component="source"
+        >
+          {% set repo_icon = config.theme.icon.repo or "fontawesome/brands/github" %}
+          {% include ".icons/" ~ repo_icon ~ ".svg" %}
+        </a>
+      {% endif %}
+
+      <label class="md-header__button md-icon os-header__icon os-drawer-trigger" for="__drawer" aria-label="{{ lang.t('nav') }}" title="{{ lang.t('nav') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="M3 8h18M3 16h18"/>
+        </svg>
+      </label>
+    </div>
+  </nav>
+</header>

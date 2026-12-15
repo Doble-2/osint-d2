@@ -16,13 +16,38 @@ from __future__ import annotations
 import asyncio
 import random
 import time
+from collections.abc import AsyncIterator, Coroutine, Iterable
 from collections import defaultdict
 from contextlib import asynccontextmanager
 from email.utils import parsedate_to_datetime
-from typing import AsyncIterator
+from itertools import islice
+from typing import Any, TypeVar
 from urllib.parse import urlparse
 
 import httpx
+from adapters.http_client import DEFAULT_TOTAL_TIMEOUT, guarded_request
+
+T = TypeVar("T")
+
+
+async def bounded_checks(
+    checks: Iterable[Coroutine[Any, Any, T]], concurrency: int,
+) -> AsyncIterator[T]:
+    """Keep only a bounded number of checks scheduled at a time."""
+    pending: set[asyncio.Task[T]] = set()
+    checks = iter(checks)
+    concurrency = min(50, max(1, concurrency))
+    try:
+        pending.update(asyncio.create_task(check) for check in islice(checks, concurrency))
+        while pending:
+            done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
+            pending.update(asyncio.create_task(check) for check in islice(checks, len(done)))
+            for task in done:
+                yield task.result()
+    finally:
+        for task in pending:
+            task.cancel()
+        await asyncio.gather(*pending, return_exceptions=True)
 
 
 # ---------------------------------------------------------------------------
@@ -37,7 +62,7 @@ def extract_domain(url: str) -> str:
     """
     try:
         parsed = urlparse(url)
-        return (parsed.hostname or "unknown").lower()
+        return (parsed.hostname or "unknown").lower().rstrip(".").removeprefix("www.")
     except Exception:
         return "unknown"
 
@@ -115,11 +140,7 @@ class DomainRateLimiter:
         jitter = random.uniform(-self._jitter_s, self._jitter_s)
         return max(0.0, base + jitter)
 
-    async def _wait_for_slot(self, domain: str) -> None:
-        """Espera a que sea seguro enviar un request a este dominio."""
-        # Adquirir semáforo del dominio
-        await self._domain_sems[domain].acquire()
-
+    async def _wait_for_spacing(self, domain: str) -> None:
         # Aplicar delay temporal
         # Sin await entre leer y reservar, así que no hace falta lock; dormir con
         # un lock global detendría también a los demás dominios.
@@ -128,13 +149,6 @@ class DomainRateLimiter:
         self._domain_last_request[domain] = start
         if start > now:
             await asyncio.sleep(start - now)
-
-    def _release_slot(self, domain: str) -> None:
-        """Libera el slot de concurrencia del dominio."""
-        try:
-            self._domain_sems[domain].release()
-        except ValueError:
-            pass  # Semáforo ya liberado (safety net)
 
     @asynccontextmanager
     async def throttle(self, url: str) -> AsyncIterator[None]:
@@ -145,11 +159,9 @@ class DomainRateLimiter:
                 resp = await client.get(url)
         """
         domain = extract_domain(url)
-        await self._wait_for_slot(domain)
-        try:
+        async with self._domain_sems[domain]:
+            await self._wait_for_spacing(domain)
             yield
-        finally:
-            self._release_slot(domain)
 
     @property
     def retry_max_attempts(self) -> int:
@@ -187,6 +199,7 @@ async def request_with_retry(
     *,
     headers: dict[str, str] | None = None,
     content: str | None = None,
+    timeout: float = DEFAULT_TOTAL_TIMEOUT,
 ) -> httpx.Response:
     """Ejecuta un HTTP request con rate limiting y retry en 429/503.
 
@@ -196,30 +209,21 @@ async def request_with_retry(
     3. Si 429/503 → espera backoff → reintenta (hasta retry_max_attempts).
     4. Retorna la respuesta (sea exitosa o el último retry).
     """
-    last_response: httpx.Response | None = None
-
-    for attempt in range(rate_limiter.retry_max_attempts + 1):
-        async with rate_limiter.throttle(url):
-            if method.upper() == "HEAD":
-                resp = await client.head(url, headers=headers)
-            elif method.upper() == "POST":
-                resp = await client.post(url, content=content, headers=headers)
-            else:
-                resp = await client.get(url, headers=headers)
-
-        last_response = resp
-
-        if not rate_limiter.should_retry(resp.status_code):
-            return resp
-
-        # Es 429 o 503 → calcular backoff
-        if attempt < rate_limiter.retry_max_attempts:
-            retry_after = parse_retry_after(
-                resp.headers.get("Retry-After") or resp.headers.get("retry-after")
+    # Only read-only methods are safe to repeat after a transient response.
+    max_retries = rate_limiter.retry_max_attempts if method.upper() in {"GET", "HEAD"} else 0
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + timeout
+    async with asyncio.timeout_at(deadline):
+        for attempt in range(max_retries + 1):
+            resp = await guarded_request(
+                client, method, url, headers=headers, content=content,
+                timeout=timeout, throttle=rate_limiter.throttle,
             )
+            if attempt == max_retries or not rate_limiter.should_retry(resp.status_code):
+                return resp
+            retry_after = parse_retry_after(resp.headers.get("Retry-After"))
             delay = rate_limiter.backoff_delay(attempt, retry_after)
+            if delay >= deadline - loop.time():
+                return resp
             await asyncio.sleep(delay)
-
-    # Todos los reintentos agotados: devolver la última respuesta
-    assert last_response is not None
-    return last_response
+    raise AssertionError("Retry loop exhausted without a response")

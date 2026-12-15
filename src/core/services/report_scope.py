@@ -12,6 +12,16 @@ import re
 from core.domain.language import Language
 
 _SENSITIVE_SECTIONS = frozenset({"3", "5", "6"})
+_RESTRICTED_SECTIONS = frozenset({"1", "2", "4"})
+_SECTION_START = re.compile(r"(?m)^(?=[ \t]*(?:#{1,6}(?!#)|\d+[.)][ \t]+))")
+_RESTRICTED_HEADING = re.compile(r"^[ \t]*##[ \t]+([124])\.[ \t]+\S")
+_EMPTY_HIGHLIGHTS = {
+    Language.ENGLISH: "Return an empty highlights array.",
+    Language.SPANISH: "Devuelve un array de puntos clave vacío.",
+    Language.PORTUGUESE: "Retorne uma lista vazia de destaques.",
+    Language.ARABIC: "أعِد قائمة فارغة للنقاط البارزة.",
+    Language.RUSSIAN: "Верни пустой список ключевых выводов.",
+}
 
 SCOPE_RESTRICTION: dict[Language, str] = {
     Language.ENGLISH: (
@@ -45,6 +55,10 @@ SCOPE_RESTRICTION: dict[Language, str] = {
         "подверженности манипуляциям и способах атаковать человека ни в отчёте, ни в ключевых выводах."
     ),
 }
+SCOPE_RESTRICTION = {
+    language: f"{restriction} {_EMPTY_HIGHLIGHTS[language]}"
+    for language, restriction in SCOPE_RESTRICTION.items()
+}
 
 
 def strip_sensitive_sections(summary: str) -> str:
@@ -55,3 +69,14 @@ def strip_sensitive_sections(summary: str) -> str:
         if (match := re.match(r"##\s*(\d+)\.", part)) is None or match.group(1) not in _SENSITIVE_SECTIONS
     ]
     return "".join(kept).strip()
+
+
+def restricted_summary(summary: str) -> str:
+    """Keep populated, explicitly allowed sections of a model-generated report."""
+    kept: list[str] = []
+    for section in _SECTION_START.split(summary.replace("\r\n", "\n").replace("\r", "\n")):
+        heading, _, body = section.partition("\n")
+        match = _RESTRICTED_HEADING.match(heading)
+        if match and match.group(1) in _RESTRICTED_SECTIONS and body.strip():
+            kept.append(section.rstrip())
+    return "\n\n".join(kept)

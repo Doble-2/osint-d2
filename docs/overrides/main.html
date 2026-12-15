@@ -1,11 +1,13 @@
 {% extends "base.html" %}
 
 {% block extrahead %}
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0f12">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
-  <meta property="og:title" content="OSINT-D2 Documentation">
-  <meta property="og:description" content="Agentic OSINT toolkit. Autonomous identity triangulation, 6-dimension cognitive profiling, breach analysis.">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101820">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#EFF6FA">
+  <meta property="og:title" content="{% if page and page.title and page.title != config.site_name %}{{ page.title }} — OSINT-D2{% else %}OSINT-D2 — Discover the unseen.{% endif %}">
+  <meta property="og:description" content="Open-source intelligence toolkit — evidence correlation, trust anchors, autonomous AI agent, and verifiable investigation reports.">
   <meta property="og:type" content="website">
+  <meta property="og:image" content="https://osint-d2.angelcalderon.dev/assets/social-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
 {% endblock %}
 
 {% block site_nav %}

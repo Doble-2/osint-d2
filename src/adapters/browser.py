@@ -35,6 +35,12 @@ def can_install_chromium() -> bool:
     return not getattr(sys, "frozen", False)
 
 
+def chromium_install_hint() -> str:
+    if can_install_chromium():
+        return "Run `osint-d2 doctor install-browser`."
+    return "This binary cannot download Chromium. Use the pipx or Docker installation for web PDFs and graph images."
+
+
 def install_chromium() -> bool:
     """Download Chromium, showing the installer's own progress."""
     return subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"]).returncode == 0

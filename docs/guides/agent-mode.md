@@ -9,19 +9,21 @@ OSINT-D2's Agent Mode is the core differentiator: an **autonomous AI investigato
 
 ```mermaid
 flowchart TD
-    A["📋 User provides target + usernames/emails"] --> B["🧠 LLM receives context + 9 available tools"]
+    A["User provides target + usernames/emails"] --> B["LLM receives context + 9 available tools"]
     B --> C{"LLM decides: call a tool or generate report?"}
-    C -->|"Call tool"| D["⚡ Execute tool, append result to conversation"]
+    C -->|"Call tool"| D["Execute tool, record & verify evidence"]
     D --> E{"Step limit reached?"}
     E -->|"No"| B
-    E -->|"Yes"| F["⚠️ Force generate_report with tool_choice"]
-    C -->|"generate_report"| G["📊 6D Cognitive Profile produced"]
+    E -->|"Yes"| F["Force generate_report with tool_choice"]
+    C -->|"generate_report"| G["Structured Report Produced"]
     F --> G
 ```
 
 Each step, the LLM receives the **full conversation history** (system prompt + all previous tool calls and results) and decides autonomously what to do next. The engine (`agent_engine.py`) manages the loop, collects discovered profiles, and indexes them into the in-memory vector store for cross-reference.
 
-### Forced Report Fallback
+### Evidence Citation Validation & Forced Fallback
+
+When the agent calls `generate_report`, `agent_engine.py` validates `evidence_urls` against URLs actually observed in tool outputs, normalizing trailing slashes and host casing. If any cited URL was not observed, the engine returns an explicit error listing only the invalid URLs so the model can correct citations immediately rather than triggering a blind retry loop.
 
 If the agent exhausts its `max_steps` without calling `generate_report`, the engine forces one final LLM call with `tool_choice={"type": "function", "function": {"name": "generate_report"}}` — guaranteeing every investigation produces a structured output, even if the agent was too eager investigating.
 
@@ -33,7 +35,7 @@ The agent has access to 9 tools, each wrapping an existing OSINT scanner and com
 
 | # | Tool | What it does | Key output |
 |---|------|-------------|------------|
-| 1 | `scan_username` | Check the 20 native username scanners (GitHub, X, Instagram, Reddit, Telegram, etc.) | Confirmed profiles with bios, avatars, metadata |
+| 1 | `scan_username` | Check the 24 native username scanners (GitHub, GitLab, Bluesky, Hacker News, Docker Hub, Hugging Face, npm, Keybase, Dev.to, X, etc.) | Confirmed profiles with bios, avatars, metadata |
 | 2 | `scan_email` | Pivot from email via Gravatar, PGP keyservers, Ubuntu keyserver. Optionally scans local part as username. | Cross-platform profiles, PGP keys |
 | 3 | `breach_check` | Official HaveIBeenPwned API. Requires `OSINT_D2_HIBP_API_KEY` and sends the full email to HIBP | Breach names, dates, compromised data types |
 | 4 | `fetch_url` | Extract intelligence from any URL: title, emails, social links, OG metadata | Discovered usernames, emails, social links |
@@ -144,15 +146,16 @@ OSINT_D2_AI_API_KEY=sk-...        # Not needed for Ollama
 | Provider | Base URL | Model |
 |----------|----------|-------|
 | DeepSeek | `https://api.deepseek.com` | `deepseek-chat` |
+| Anthropic | `https://api.anthropic.com/v1` | `claude-haiku-4-5-20251001` |
 | OpenAI | `https://api.openai.com/v1` | `gpt-4o-mini` |
 | Ollama | `http://localhost:11434/v1` | `llama3` |
 | Groq | `https://api.groq.com/openai/v1` | `openai/gpt-oss-120b` |
 
 ---
 
-## 6D Cognitive Profile
+## Report Sections & 6D Cognitive Profile
 
-When the agent finishes, it generates a structured analysis. **OCEAN Psychology**, **Ideology & Values**, and **OpSec / Attack Surface** are off by default. Enable them with `--sensitive-inferences`, the dashboard's **Sensitive inferences** option, or `OSINT_D2_SENSITIVE_INFERENCES=true`.
+By default, the agent generates the **3 non-sensitive sections** (**Identity**, **Geo-Temporal**, and **Tech Stack**) to comply with data-minimization defaults. **OCEAN Psychology**, **Ideology & Values**, and **OpSec / Attack Surface** are off by default; enable all six with `--sensitive-inferences`, the dashboard's **Sensitive inferences** toggle, or `OSINT_D2_SENSITIVE_INFERENCES=true`.
 
 | Dimension | What the agent analyzes |
 |-----------|------------------------|
@@ -171,7 +174,7 @@ When the agent finishes, it generates a structured analysis. **OCEAN Psychology*
 ## Tips
 
 - **More steps = deeper investigation** — 6 for quick scans, 10-15 for thorough investigations
-- **Trust anchors** filter false positives — `--trust github:johndoe` tells the agent that GitHub profile is confirmed
+- **Trust anchors** help assess ownership — `--trust github:johndoe` tells the agent that GitHub profile is confirmed
 - **Ollama** keeps inference on your machine, but the scans still contact the target sites
 - **Check the evidence** — the prompt forbids inventing data, but models can still make mistakes
 - **Parallel tool calls**: some LLMs (GPT-4o) call multiple tools per step, making investigations faster

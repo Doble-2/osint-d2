@@ -19,7 +19,7 @@ Email sources use the same method, and receive the email address as the argument
 
 from __future__ import annotations
 
-from adapters.http_client import build_async_client
+from adapters.http_client import build_async_client, http_scan_failure
 from core.config import AppSettings
 from core.domain.models import SocialProfile
 from core.interfaces.scanner import OSINTScanner
@@ -37,12 +37,18 @@ class NewPlatformScanner(OSINTScanner):
         async with build_async_client(self._settings) as client:
             response = await client.get(url)
 
+        failure = http_scan_failure(response.status_code)
+        exists = failure is None
+
         return SocialProfile(
             url=str(response.url),
             username=username,
             network_name="newplatform",
-            exists=response.status_code == 200,
-            metadata={"status_code": response.status_code},
+            exists=exists,
+            metadata={
+                "status_code": response.status_code,
+                "scan_status": failure or "found",
+            },
         )
 ```
 
@@ -104,6 +110,7 @@ poetry run ruff check .
 
 ## Tips
 
-- Put platform-specific data in `metadata`. The keys `name`, `location`, `company`, `email`, and `followers` reach the agent; see `_compact_profiles` in `agent_tools.py`.
+- Put platform-specific data in `metadata`. Core fields (`api`, `name`, `location`, `company`, `email`, `followers`, `github_username`, `website`, `verified_proofs`, `package_count`, `packages`, `scan_status`) reach the agent via `_compact_profiles` in `agent_tools.py`.
+- Use `http_scan_failure(response.status_code)` so `404`/`410` become `"absent"`, `401`/`403`/`451` become `"blocked"`, and `429`/`503` become `"limited"`.
 - Fill in `bio` and `image_url` when available. They are used for correlation and the dossier.
 - Respect the platform's terms of service and rate limits.

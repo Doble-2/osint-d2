@@ -14,9 +14,10 @@ from rich.prompt import Prompt
 from core.config import AI_PROVIDER_PRESETS, AppSettings, write_user_env_vars
 from core.domain.language import Language
 from core.domain.models import PersonEntity
+from cli.theme import make_theme
 
-out_console = Console()
-err_console = Console(stderr=True)
+out_console = Console(theme=make_theme())
+err_console = Console(stderr=True, theme=make_theme())
 PROXY_MODES = ("residential", "datacenter")
 AI_PROVIDER_HELP = f"AI provider preset: {', '.join(AI_PROVIDER_PRESETS)}."
 
@@ -94,8 +95,8 @@ def print_proxy_status(settings: AppSettings, console: Console) -> None:
     if mode:
         country = f" ({settings.proxy_country.upper()})" if settings.proxy_country else ""
         console.print(
-            f"  [bright_cyan]🔒 Proxy:[/bright_cyan] "
-            f"[green]{mode}{country}[/green] via ScrapingAnt\n"
+            f"  [brand]Proxy:[/brand] "
+            f"[status.success]{mode}{country}[/status.success] via ScrapingAnt\n"
         )
 
 
@@ -138,7 +139,7 @@ def configure_ai_for_run(
 
     if not key and interactive:
         console.print(
-            "[yellow]AI provider selected but no API key found.[/yellow] "
+            "[status.warning]AI provider selected but no API key found.[/status.warning] "
             "Paste it now."
         )
         key = Prompt.ask("AI API key", password=True).strip()
@@ -157,7 +158,7 @@ def configure_ai_for_run(
                 "OSINT_D2_AI_API_KEY": key,
             }
         )
-        err_console.print(f"[green]AI config saved to:[/green] {env_path}")
+        err_console.print(f"[status.success]AI config saved to:[/status.success] {env_path}")
 
     return AppSettings()
 
@@ -179,7 +180,7 @@ def auto_output_format(output_format: OutputFormat | None) -> OutputFormat:
         return output_format
     if sys.stdout.isatty():
         return OutputFormat.table
-    err_console.print("[yellow]stdout is not a terminal; using JSON. Pass --format table to keep tables.[/yellow]")
+    err_console.print("[status.warning]stdout is not a terminal; using JSON. Pass --format table to keep tables.[/status.warning]")
     return OutputFormat.json
 
 

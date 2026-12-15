@@ -7,7 +7,7 @@ The project receives nothing. Data leaves your machine only through the services
 
 | Recipient | What it receives | When |
 |-----------|------------------|------|
-| Your AI provider | Target, usernames, emails, phone numbers, and collected evidence | Agent mode, `--ai`, and `--deep-analyze`. With Ollama, this stays on your machine |
+| Your AI provider | Target, usernames, emails, phone numbers, and collected evidence | Agent mode, `--ai`, and `--deep-analyze`. A local Ollama endpoint keeps model requests on your machine. Public source queries still leave it |
 | Scanned platforms (GitHub, GitLab, Reddit, X, and others) | The username, plus your IP address or your proxy's | Username scans |
 | Sites in site lists and the Sherlock manifest | The username or email | Only with those options in `hunt` |
 | Gravatar | A hash of the email | Email scans |
@@ -16,7 +16,8 @@ The project receives nothing. Data leaves your machine only through the services
 | DuckDuckGo and wa.me | The phone number | Phone lookups |
 | Sites the agent chooses | Your IP address or your proxy's, and the requested URL | `fetch_url` and `compare_avatars` |
 | ScrapingAnt | All traffic it carries, including targets in URLs | Only if you configure the proxy |
-| Google Fonts and profile image hosts | Your IP address | When rendering a dossier as a PDF |
+| Profile image hosts | IP address and image URL | When a dossier loads remote avatars. Fonts are bundled locally |
+| GitHub | IP address | The connectivity check in `doctor run` |
 
 ## What stays on your machine
 

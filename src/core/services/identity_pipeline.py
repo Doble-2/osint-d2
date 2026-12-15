@@ -15,6 +15,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable, Sequence
 
+import httpx
+
+from adapters.http_client import http_scan_failure, scan_exception_status
 from adapters.email_sources import (
     GravatarProfileScanner,
     GravatarScanner,
@@ -24,12 +27,16 @@ from adapters.email_sources import (
 from adapters.osint_sources import (
     AboutMeScanner,
     BehanceScanner,
+    BlueskyScanner,
     DevToScanner,
+    DockerHubScanner,
     DribbbleScanner,
     FacebookScanner,
     GitHubGistScanner,
     GitHubScanner,
     GitLabScanner,
+    HackerNewsScanner,
+    HuggingFaceScanner,
     InstagramScanner,
     KaggleScanner,
     KeybaseScanner,
@@ -108,6 +115,10 @@ _USERNAME_SCANNERS = (
     GitHubScanner,
     GitHubGistScanner,
     GitLabScanner,
+    BlueskyScanner,
+    HackerNewsScanner,
+    DockerHubScanner,
+    HuggingFaceScanner,
     KeybaseScanner,
     DevToScanner,
     MediumScanner,
@@ -133,9 +144,6 @@ _EMAIL_SCANNERS = (
     OpenPGPKeysScanner,
     UbuntuKeyserverScanner,
 )
-
-# Discovered identifiers come from third-party pages: they must not grow the scan forever.
-_MAX_PIVOTS = 25
 
 _STRICT_SHERLOCK_DENYLIST: set[str] = {
     "avizo",
@@ -170,7 +178,7 @@ def sanitize_target_for_filename(value: str) -> str:
             out.append("_")
         else:
             out.append("-")
-    cleaned = "".join(out)[:80].strip("-_.")
+    cleaned = "".join(out)[:80].encode("utf-8")[:180].decode("utf-8", "ignore").strip("-_.")
     return cleaned or "target"
 
 
@@ -238,7 +246,19 @@ async def hunt(
     all_emails = set(emails)
     scanned_usernames: set[str] = set()
     scanned_emails: set[str] = set()
-    pivot_limit_hit = False
+    target_limit_hit = False
+
+    def add_targets(new_users: set[str], new_emails: set[str]) -> None:
+        nonlocal target_limit_hit
+        for found, known in ((new_users, all_usernames), (new_emails, all_emails)):
+            candidates = sorted(found - known)
+            room = max(0, settings.max_total_targets - len(all_usernames) - len(all_emails))
+            target_limit_hit |= len(candidates) > room
+            known.update(candidates[:room])
+
+    all_usernames.clear()
+    all_emails.clear()
+    add_targets(set(usernames), set(emails))
 
     async def safe_scan(
         scanner: object,
@@ -256,6 +276,9 @@ async def hunt(
             else:
                 collected = [result]
             for profile in collected:
+                code = profile.metadata.get("status_code")
+                status = http_scan_failure(code) if isinstance(code, int) else None
+                profile.metadata.setdefault("scan_status", status or ("found" if profile.exists else "unverified"))
                 if derived_from and isinstance(profile.metadata, dict):
                     profile.metadata = {**profile.metadata, "derived_from": derived_from}
             return collected
@@ -264,7 +287,11 @@ async def hunt(
             fallback_url = f"https://{network}.com/{value}"
             if network == "x":
                 fallback_url = f"https://x.com/{value}"
-            metadata: dict[str, object] = {"error": str(exc), "scanner": name}
+            code = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
+            status = http_scan_failure(code) if code is not None else scan_exception_status(exc)
+            metadata: dict[str, object] = {"error": str(exc), "scanner": name, "scan_status": status or "error"}
+            if code is not None:
+                metadata["status_code"] = code
             value = value[:128]  # SocialProfile's limit; the failure must not abort the scan.
             if derived_from:
                 metadata["derived_from"] = derived_from
@@ -299,7 +326,7 @@ async def hunt(
         cleaned_usernames = {u.strip() for u in extra_usernames if u.strip()}
         return cleaned_usernames, cleaned_emails
 
-    while True:
+    for _ in range(settings.max_iterations):
         new_usernames = list(all_usernames - scanned_usernames)
         new_emails = list(all_emails - scanned_emails)
         if not new_usernames and not new_emails:
@@ -328,7 +355,9 @@ async def hunt(
             scanned_emails.update(new_emails)
 
             if request.scan_localpart:
-                localparts = [email.split("@", 1)[0] for email in new_emails]
+                localparts = {email.split("@", 1)[0] for email in new_emails}
+                add_targets(localparts, set())
+                localparts = sorted(localparts & all_usernames - scanned_usernames)
                 local_tasks = [
                     safe_scan(scanner, localpart, derived_from="email_localpart")
                     for localpart in localparts
@@ -341,20 +370,22 @@ async def hunt(
                 scanned_usernames.update(localparts)
 
         extra_usernames, extra_emails = extract_extras(profiles)
-        new_extras = (extra_usernames - all_usernames, extra_emails - all_emails)
-        for found, known in zip(new_extras, (all_usernames, all_emails)):
-            room = max(0, _MAX_PIVOTS - len(known))
-            pivot_limit_hit = pivot_limit_hit or len(found) > room
-            known.update(sorted(found)[:room])
+        add_targets(extra_usernames, extra_emails)
 
-    if pivot_limit_hit:
-        message = f"Pivot limit reached ({_MAX_PIVOTS}): some discovered identifiers were not scanned."
+    if all_usernames - scanned_usernames or all_emails - scanned_emails:
+        message = f"Expansion round limit reached ({settings.max_iterations}): some identifiers were not scanned."
         warnings.append(message)
         if hooks.warning:
             hooks.warning(message)
 
-    usernames = sorted(all_usernames)
-    emails = sorted(all_emails)
+    if target_limit_hit:
+        message = f"Target limit reached ({settings.max_total_targets}): some identifiers were not scanned."
+        warnings.append(message)
+        if hooks.warning:
+            hooks.warning(message)
+
+    usernames = sorted(scanned_usernames)
+    emails = sorted(scanned_emails)
 
     max_concurrency = request.site_lists.max_concurrency or settings.sites_max_concurrency
     no_nsfw_effective = (
@@ -477,7 +508,7 @@ async def hunt(
 
     # Count errors from safe_scan fallback profiles
     for p in profiles:
-        if isinstance(p.metadata, dict) and p.metadata.get("error"):
+        if p.metadata.get("error") or p.metadata.get("scan_status") in {"blocked", "limited", "error"}:
             total_scan_errors += 1
 
     if total_scan_errors:

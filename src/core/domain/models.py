@@ -84,11 +84,11 @@ class AnalysisReport(BaseModel):
         default_factory=list,
         description="Puntos clave extraídos del conjunto de evidencias.",
     )
-    confidence: float = Field(
+    confidence: float | None = Field(
         default=0.5,
         ge=0.0,
         le=1.0,
-        description="Confianza normalizada (0..1) del análisis.",
+        description="Confianza normalizada (0..1), si el proveedor la informó.",
     )
     generated_at: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc),

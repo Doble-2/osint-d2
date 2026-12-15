@@ -1,7 +1,7 @@
 """Tests for Sherlock runner with mocked HTTP (issue #32).
 
 Covers:
-- Positive match (status_code errorType): 200 → exists=True
+- Positive match (status_code errorType): 200 with profile metadata → exists=True
 - Negative match (status_code errorType): 404 → filtered out
 - Message errorType: response contains errorMsg → filtered out
 - NSFW filtering
@@ -12,7 +12,7 @@ Covers:
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 import httpx
@@ -21,16 +21,12 @@ from core.config import AppSettings
 from adapters.sherlock_runner import run_sherlock_username
 
 
-def _mock_response(*, status_code: int = 200, text: str = "", url: str = "https://example.com") -> MagicMock:
-    resp = MagicMock(spec=httpx.Response)
-    resp.status_code = status_code
-    resp.text = text
-    resp.url = httpx.URL(url)
-    return resp
+def _mock_response(*, status_code: int = 200, text: str = "", url: str = "https://example.com") -> httpx.Response:
+    return httpx.Response(status_code, text=text, request=httpx.Request("GET", url))
 
 
 @asynccontextmanager
-async def _mock_client(responses: dict[str, MagicMock] | MagicMock):
+async def _mock_client(responses: dict[str, httpx.Response] | httpx.Response):
     """Context manager that yields a mock AsyncClient.
 
     Args:
@@ -74,7 +70,7 @@ class TestSherlockPositiveMatch:
             },
         }
 
-        resp = _mock_response(status_code=200, text="<html>profile</html>", url="https://github.com/testuser")
+        resp = _mock_response(status_code=200, text="<title>@testuser · GitHub</title>", url="https://github.com/testuser")
 
         with patch("adapters.sherlock_runner.build_async_client", return_value=_mock_client(resp)), \
              patch("adapters.sherlock_runner.request_with_retry", AsyncMock(return_value=resp)):
@@ -234,7 +230,7 @@ class TestSherlockNSFWFiltering:
             },
         }
 
-        resp = _mock_response(status_code=200, text="<html>profile</html>", url="https://safe.com/user")
+        resp = _mock_response(status_code=200, text="<title>@user on SafeSite</title>", url="https://safe.com/user")
 
         with patch("adapters.sherlock_runner.build_async_client", return_value=_mock_client(resp)), \
              patch("adapters.sherlock_runner.request_with_retry", AsyncMock(return_value=resp)):

@@ -22,4 +22,4 @@ def test_scanner_implements_the_protocol(scanner_class):
 
 
 def test_documented_counts_match_the_registry():
-    assert (len(_USERNAME_SCANNERS), len(_EMAIL_SCANNERS)) == (20, 4)
+    assert (len(_USERNAME_SCANNERS), len(_EMAIL_SCANNERS)) == (24, 4)

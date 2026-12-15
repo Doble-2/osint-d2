@@ -12,7 +12,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from adapters.http_client import build_async_client
+from adapters.http_client import build_async_client, get_limited
+from adapters.osint_sources.evidence import page_status
 from core.config import AppSettings
 from core.domain.models import SocialProfile
 from core.interfaces.scanner import OSINTScanner
@@ -28,18 +29,19 @@ class XScanner(OSINTScanner):
         url = f"{self._base_url}/{username}"
 
         async with build_async_client(self._settings) as client:
-            response = await client.get(url)
+            response = await get_limited(client, url)
 
-        exists = response.status_code == 200
+        status = page_status(response, url, username)
         metadata: dict[str, Any] = {
             "status_code": response.status_code,
             "final_url": str(response.url),
+            "scan_status": status,
         }
 
         return SocialProfile(
             url=str(response.url),
             username=username,
             network_name="x",
-            exists=exists,
+            exists=status == "found",
             metadata=metadata,
         )

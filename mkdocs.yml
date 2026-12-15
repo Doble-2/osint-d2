@@ -1,6 +1,6 @@
 site_name: OSINT-D2
 site_url: https://osint-d2.angelcalderon.dev
-site_description: "Agentic OSINT platform — autonomous identity investigation, 6D cognitive profiling, breach analysis."
+site_description: "Open-source intelligence toolkit — evidence correlation, trust anchors, autonomous AI agent, and verifiable investigation reports."
 site_author: Doble-2
 repo_url: https://github.com/Doble-2/osint-d2
 repo_name: Doble-2/osint-d2
@@ -11,6 +11,9 @@ copyright: "© 2024-2026 Doble-2 — MIT License"
 theme:
   name: material
   custom_dir: docs/overrides
+  logo: assets/mark-ice.svg
+  favicon: assets/favicon.png
+  font: false
   palette:
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
@@ -26,19 +29,16 @@ theme:
       toggle:
         icon: material/brightness-7
         name: Switch to dark mode
-  font:
-    text: Inter
-    code: JetBrains Mono
   icon:
     repo: fontawesome/brands/github
   features:
     - navigation.tabs
     - navigation.tabs.sticky
     - navigation.sections
+    - navigation.path
+    - navigation.tracking
     - navigation.footer
     - navigation.top
-    - navigation.instant
-    - navigation.instant.progress
     - search.suggest
     - search.highlight
     - content.code.copy
@@ -52,7 +52,12 @@ extra:
       link: https://github.com/Doble-2/osint-d2
 
 extra_css:
+  - stylesheets/brand.css
+  - stylesheets/material-arctic.css
   - stylesheets/extra.css
+
+exclude_docs: |
+  overrides/
 
 plugins:
   - search
@@ -95,6 +100,7 @@ nav:
     - Agent Mode: guides/agent-mode.md
     - Docker Deployment: guides/docker.md
     - Languages: guides/languages.md
+    - Reddit OAuth Setup: guides/reddit.md
     - Security & Responsible Use: guides/security.md
   - Security & Legal:
     - Threat Model: threat-model.md
@@ -107,6 +113,7 @@ nav:
   - Architecture:
     - Overview: architecture/overview.md
     - Trust Anchor System: architecture/trust-anchors.md
+    - Public Benchmarks: architecture/benchmarks.md
   - Contributing:
     - Development Setup: contributing/development.md
     - Adding Scanners: contributing/adding-scanners.md

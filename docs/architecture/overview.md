@@ -15,14 +15,14 @@ graph TB
         Pipeline["services/identity_pipeline.py<br/>Scan orchestration"]
         Agent["services/agent_engine.py<br/>ReAct reasoning loop"]
         Tools["services/agent_tools.py<br/>9 tool definitions + dispatcher"]
-        Trust["services/trust_anchor.py<br/>4-signal verification"]
+        Trust["services/trust_anchor.py<br/>Tiered identity corroboration"]
         Guard["services/url_guard.py<br/>SSRF protection"]
     end
 
     subgraph Adapters["Adapters (I/O)"]
         HTTP["http_client.py<br/>httpx + proxy support"]
         VS["vector_store.py<br/>BM25 + stylometry"]
-        Scanners["osint_sources/<br/>20 platform scanners"]
+        Scanners["osint_sources/<br/>24 platform scanners"]
         Breach["breach_check.py<br/>HaveIBeenPwned"]
         Avatar["avatar_analyzer.py<br/>Perceptual dHash"]
         Phone["phone_scanner.py<br/>E.164 + carrier lookup"]
@@ -74,14 +74,15 @@ Additional models: `HaveibeenpwnedBreach`, `HaveibeenpwnedProfiles` for breach d
 The ReAct reasoning loop. See [Agent Mode](../guides/agent-mode.md) for details.
 
 Key decisions:
-- Uses the **OpenAI client** (compatible with DeepSeek, Ollama, Groq, any OpenAI-compatible API)
+- Uses the **OpenAI client** (compatible with DeepSeek, Anthropic, OpenAI, Groq, Ollama, OpenRouter)
+- **Canonical URL citation checks**: normalizes trailing slashes and host casing in `evidence_urls` and returns explicit feedback on unobserved URLs to prevent retry loops
 - **Forced report fallback**: if the agent exhausts steps, forces `generate_report` with `tool_choice`
 - **Profile collection**: every tool result is parsed for `SocialProfile`-like entries and indexed into the vector store
 - **Explicit target**: the target identifier is set by the caller (CLI/web), never guessed from the free-text objective
 
 ### Trust Anchor Verification (`core/services/trust_anchor.py`)
 
-4-signal weighted identity verification. See [Trust Anchor System](trust-anchors.md) for the full deep-dive.
+Tiered identity corroboration (`1.0` anchored, `0.85` verified proofs, `0.75` same-account/outbound links, `0.5` email or name+corroborator, `0.0` unconfirmed). See [Trust Anchor System](trust-anchors.md) and [Public Benchmarks](benchmarks.md).
 
 ### URL Guard (`core/services/url_guard.py`)
 
@@ -97,21 +98,23 @@ SSRF protection for the `fetch_url` agent tool. Blocks requests to:
 
 ### Platform Scanners (`adapters/osint_sources/`)
 
-20 dedicated scanners, each implementing platform-specific extraction:
+24 dedicated scanners, each implementing platform-specific extraction:
 
 | Scanner | Method | Extracted data |
 |---------|--------|----------------|
-| GitHub | REST API | Name, bio, location, email, repos, blog, Twitter link |
-| GitLab | REST API | Name, bio, avatar |
-| Instagram | Web scraping + OG tags | Name, bio, followers, avatar |
-| Facebook | mbasic.facebook.com | Name, location, education |
-| X (Twitter) | Web scraping | Bio, followers, avatar |
-| Telegram | t.me | Display name, bio, avatar |
-| Reddit | JSON API | Karma, cake day, bio |
-| Medium | REST API | Name, bio, avatar |
-| Pinterest | Web scraping | Name, bio, boards count |
-| Twitch | GQL API | Display name, bio, avatar |
-| + 10 more | Various | Platform-specific metadata |
+| GitHub | REST API + automatic HTML fallback | Name, bio, location, email, repos, blog, X link (5,000 req/h with `GITHUB_TOKEN`, seamless HTML fallback on 403/429) |
+| GitLab | Public REST API (`api/v4/users`) | Name, public email, avatar, canonical URL |
+| Bluesky | Public AppView XRPC (`getProfile`) | Handle, display name, bio, avatar, followers/posts counts |
+| Hacker News | Public Firebase JSON API | Bio, karma, submitted count, creation date, extracted email/websites |
+| Docker Hub | Public Users JSON API | Full name, location, company, profile URL, avatar |
+| Hugging Face | Public Overview JSON API | Full name, bio, avatar, followers, models/datasets/spaces counts |
+| npm | Official Registry JSON API | Package count, top packages, public maintainer email |
+| Keybase | Public Lookup JSON API | Name, bio, location, avatar, cryptographic `verified_proofs` (GitHub, X, DNS/web) |
+| Dev.to | Structured HTML metadata | Name, bio, location, public email, website, GitHub/X links |
+| Reddit | OAuth2 API (`oauth.reddit.com`) | Karma, cake day, bio, recent comments (requires Reddit OAuth credentials) |
+| X / Instagram / Facebook | Public HTML + OG tags | Bio, metadata, anti-bot `unverified`/`limited` classification |
+| Twitch | Public HTML + SPA filter | Display name, bio, avatar (rejects generic `200 OK` SPA shells) |
+| + 10 more | Various | Platform-specific metadata (Telegram, Kaggle, SoundCloud, Dribbble, Behance, Medium, etc.) |
 
 Additionally, **data-driven site lists** (WhatsMyName format) extend coverage to hundreds of additional sites without dedicated scrapers.
 
@@ -145,7 +148,7 @@ Exponential backoff with jitter on 429/503 responses.
 
 ### Report Exporter (`adapters/report_exporter.py`)
 
-Generates classified-style PDF dossiers with:
+Generates editorial UNSEEN / ARCTIC dossiers with:
 - Identity card with avatar, classification level, and evidence tags
 - 6D cognitive profile sections
 - Entity relationship graph

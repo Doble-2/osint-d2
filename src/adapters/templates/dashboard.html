@@ -1,203 +1,320 @@
 <!DOCTYPE html>
-<html lang="{{ ui_lang }}" dir="{{ text_dir }}">
+<html lang="{{ ui_lang }}" dir="{{ text_dir }}" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>{{ t.app_title }}</title>
+  <link rel="icon" href="/static/vendor/brand/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="/static/vendor/brand/favicon-32.png">
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('osint-d2-theme');
+        const prefersLight = matchMedia('(prefers-color-scheme: light)').matches;
+        document.documentElement.dataset.theme = saved === 'light' || (!saved && prefersLight) ? 'light' : 'dark';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/vendor/brand.css">
   <!-- Fonts: vendorized locally (zero external requests) -->
   <style>
-    @font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 500 600 700; font-display: swap; src: url('/static/vendor/fonts/inter-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-    @font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 500 600 700; font-display: swap; src: url('/static/vendor/fonts/inter-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-    @font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 400 500; font-display: swap; src: url('/static/vendor/fonts/jetbrains-mono-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-    @font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 400 500; font-display: swap; src: url('/static/vendor/fonts/jetbrains-mono-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+    @font-face { font-family: 'Space Grotesk'; font-style: normal; font-weight: 500; font-display: swap; src: url('/static/vendor/fonts/space-grotesk-latin-500.woff2') format('woff2'); }
+    @font-face { font-family: 'Space Grotesk'; font-style: normal; font-weight: 600; font-display: swap; src: url('/static/vendor/fonts/space-grotesk-latin-600.woff2') format('woff2'); }
+    @font-face { font-family: 'Space Grotesk'; font-style: normal; font-weight: 700; font-display: swap; src: url('/static/vendor/fonts/space-grotesk-latin-700.woff2') format('woff2'); }
+    @font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('/static/vendor/fonts/inter-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    @font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('/static/vendor/fonts/inter-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+    @font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url('/static/vendor/fonts/inter-cyrillic-400.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+    @font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url('/static/vendor/fonts/inter-cyrillic-600.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+    @font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('/static/vendor/fonts/ibm-plex-mono-latin-400.woff2') format('woff2'); }
+    @font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 500; font-display: swap; src: url('/static/vendor/fonts/ibm-plex-mono-latin-500.woff2') format('woff2'); }
+    @font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 600; font-display: swap; src: url('/static/vendor/fonts/ibm-plex-mono-latin-600.woff2') format('woff2'); }
+    @font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('/static/vendor/fonts/ibm-plex-mono-cyrillic-400.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+    @font-face { font-family: 'Noto Sans Arabic'; font-style: normal; font-weight: 400; font-display: swap; src: url('/static/vendor/fonts/noto-sans-arabic-400.woff2') format('woff2'); }
+    @font-face { font-family: 'Noto Sans Arabic'; font-style: normal; font-weight: 600; font-display: swap; src: url('/static/vendor/fonts/noto-sans-arabic-600.woff2') format('woff2'); }
   </style>
   <script src="/static/vendor/vis-network.min.js"></script>
   <script src="/static/vendor/purify.min.js"></script>
   <link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css">
   <style>
-    :root {
+    :root, [data-theme="dark"] {
       color-scheme: dark;
-      --bg: #0c0f12; --surface: #141820; --surface-2: #1a1f28;
-      --surface-3: #222832; --border: rgba(255,255,255,0.09); --border-2: rgba(255,255,255,0.18);
-      --text: #e8ecf0; --text-2: #b4bdc9; --text-3: #8f9aab;
-      --accent: #2dd4bf; --accent-bg: rgba(45,212,191,0.1);
-      --green: #34d399; --green-bg: rgba(52,211,153,0.1);
-      --red: #f87171; --red-bg: rgba(248,113,113,0.1);
-      --orange: #fbbf24; --orange-bg: rgba(251,191,36,0.1);
-      --font: 'Inter',system-ui,sans-serif; --mono: 'JetBrains Mono',ui-monospace,monospace;
-      --radius: 8px; --radius-sm: 6px;
+      --bg: var(--ui-bg); --surface: var(--ui-surface); --surface-2: var(--ui-surface-raised); --surface-3: #3B5569;
+      --border: rgba(115, 144, 163, 0.22); --border-2: rgba(115, 144, 163, 0.40);
+      --control-border: rgba(115, 144, 163, 0.42);
+      --text: var(--ui-text); --text-2: #D2E0E8; --text-3: #9DB3C1;
+      --accent: var(--ui-accent); --accent-hover: #C2E8F9; --accent-ink: var(--ui-on-accent);
+      --accent-bg: rgba(167, 221, 245, 0.12); --accent-border: rgba(167, 221, 245, 0.30);
+      --accent-selection: rgba(167, 221, 245, 0.25);
+      --accent-deep: #182836; --accent-muted: #1D3242;
+      --mark-color: var(--ui-accent);
+      --green: var(--ui-success); --green-bg: rgba(121, 214, 170, 0.12); --green-border: rgba(121, 214, 170, 0.30);
+      --green-deep: #142B26; --green-ink: #EFF6FA;
+      --orange: var(--ui-warning); --orange-bg: rgba(241, 195, 111, 0.12); --orange-border: rgba(241, 195, 111, 0.30);
+      --red: var(--ui-danger); --red-bg: rgba(255, 164, 164, 0.12); --red-bg-hover: rgba(255, 164, 164, 0.20);
+      --red-border: rgba(255, 164, 164, 0.34); --red-deep: #2D1C22; --red-ink: #EFF6FA;
+      --graph-noise-bg: #16202A; --graph-noise-border: var(--ui-border);
+      --graph-edge: #7390A3; --graph-edge-bg: #101820;
+      --graph-colleague-border: #7390A3;
+      --ambient-glow: rgba(167, 221, 245, 0.065);
+      --card-shadow: 0 10px 32px rgba(8, 14, 20, 0.26);
+      --surface-panel: #192734;
+      --chevron-url: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23A4B7C4' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+      --display: 'Space Grotesk', 'Noto Sans Arabic', system-ui, sans-serif;
+      --font: 'Inter', 'Noto Sans Arabic', system-ui, sans-serif;
+      --mono: 'IBM Plex Mono', ui-monospace, monospace;
+      --radius: var(--radius-lg); --radius-sm: var(--radius-md); --radius-pill: 99px;
+    }
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg: var(--ui-bg); --surface: var(--ui-surface); --surface-2: var(--ui-surface-raised); --surface-3: #D1E1EA;
+      --border: rgba(104, 127, 142, 0.20); --border-2: rgba(104, 127, 142, 0.38);
+      --control-border: rgba(104, 127, 142, 0.48);
+      --text: var(--ui-text); --text-2: #253745; --text-3: var(--ui-text-muted);
+      --accent: var(--ui-accent); --accent-hover: #1B4861; --accent-ink: var(--ui-on-accent);
+      --accent-bg: rgba(36, 91, 122, 0.08); --accent-border: rgba(36, 91, 122, 0.25);
+      --accent-selection: rgba(36, 91, 122, 0.16);
+      --accent-deep: #EFF6FA; --accent-muted: #E0EBF1;
+      --mark-color: var(--brand-deep-ink);
+      --green: var(--ui-success); --green-bg: rgba(22, 99, 68, 0.08); --green-border: rgba(22, 99, 68, 0.26);
+      --green-deep: #E5F4EC; --green-ink: #101820;
+      --orange: var(--ui-warning); --orange-bg: rgba(128, 83, 12, 0.08); --orange-border: rgba(128, 83, 12, 0.26);
+      --red: var(--ui-danger); --red-bg: rgba(156, 48, 59, 0.08); --red-bg-hover: rgba(156, 48, 59, 0.15);
+      --red-border: rgba(156, 48, 59, 0.28); --red-deep: #FCEEEF; --red-ink: #101820;
+      --graph-noise-bg: #E0EBF1; --graph-noise-border: var(--ui-border);
+      --graph-edge: #497FA5; --graph-edge-bg: #EFF6FA;
+      --graph-colleague-border: #687F8E;
+      --ambient-glow: rgba(36, 91, 122, 0.06);
+      --card-shadow: 0 6px 24px rgba(16, 24, 32, 0.06);
+      --surface-panel: #F6FAFC;
+      --chevron-url: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23456071' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
     }
     *, *::before, *::after { box-sizing: border-box; margin: 0; }
     html, body { height: 100%; overflow: hidden; font-family: var(--font); background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
-    ::selection { background: rgba(45,212,191,0.25); }
+    ::selection { background: var(--accent-selection); }
     ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: var(--radius-pill); }
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     [hidden] { display: none !important; }
 
     /* Layout */
     .app { display: flex; flex-direction: column; height: 100%; }
-    .topbar { height: 48px; border-bottom: 1px solid var(--border); background: var(--surface); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px; flex-shrink: 0; }
+    .topbar { min-height: 56px; border-bottom: 1px solid var(--border); background: var(--surface); display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; gap: 12px; padding: 8px 20px; flex-shrink: 0; }
     .workspace { flex: 1; display: flex; min-height: 0; }
-    .sidebar { width: 360px; flex-shrink: 0; border-inline-end: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; overflow: hidden; }
-    .main-area { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+    .sidebar { width: 372px; flex-shrink: 0; border-inline-end: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; overflow: hidden; }
+    .main-area { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background-color: var(--bg); background-image: radial-gradient(ellipse 75% 55% at 50% 0%, var(--ambient-glow), transparent 72%); }
 
     /* Top bar */
-    .logo { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-    .logo-text { font-size: 14px; font-weight: 700; }
-    .logo-sub { font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-    .badge-ok { background: var(--green-bg); color: var(--green); }
-    .badge-active { background: var(--accent-bg); color: var(--accent); }
-    .badge-warn { background: var(--orange-bg); color: var(--orange); }
-    .badge-error { background: var(--red-bg); color: var(--red); }
+    .logo { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo-mark { width: 26px; height: 26px; color: var(--mark-color); flex-shrink: 0; display: block; }
+    .logo-text { font-family: var(--display); font-size: 16px; font-weight: 700; letter-spacing: -0.025em; white-space: nowrap; }
+    .logo-sub { font-size: 12.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-inline-start: 10px; border-inline-start: 1px solid var(--border); }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .badge-ok { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+    .badge-active { background: var(--accent-bg); color: var(--accent); border: 1px solid var(--accent-border); }
+    .badge-warn { background: var(--orange-bg); color: var(--orange); border: 1px solid var(--orange-border); }
+    .badge-error { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
     .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
     .badge-active .badge-dot { animation: pulse 1.5s infinite; }
     @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .lang-select { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 4px 6px; font: 12px var(--font); cursor: pointer; }
+    .lang-wrap { display: inline-flex; align-items: center; gap: 8px; }
+    .lang-label { font-size: 12px; font-weight: 500; color: var(--text-2); white-space: nowrap; }
+    .lang-control { display: inline-flex; align-items: center; gap: 6px; padding-inline-start: 9px; border: 1px solid var(--control-border); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text-3); min-height: 32px; transition: border-color 150ms, background 150ms; }
+    .lang-control:hover { border-color: var(--text-3); background: var(--surface-3); }
+    .lang-control:has(:focus-visible) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .lang-select { border: none; background-color: transparent; color: var(--text); font: 500 13px var(--font); padding: 4px 24px 4px 2px; min-height: 30px; cursor: pointer; appearance: none; background-image: var(--chevron-url); background-repeat: no-repeat; background-position: right 8px center; outline: none; }
+    [dir="rtl"] .lang-select { padding: 4px 2px 4px 24px; background-position: left 8px center; }
+    .lang-select option { background: var(--surface); color: var(--text); }
 
     /* Buttons */
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 12px; border-radius: var(--radius-sm); font: 500 12px var(--font); border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; transition: background 150ms, border-color 150ms; white-space: nowrap; }
-    .btn:hover { background: var(--surface-3); border-color: var(--border-2); }
-    .btn-primary { background: var(--accent); color: #042f2e; border-color: var(--accent); font-weight: 600; }
-    .btn-primary:hover { background: #5eead4; border-color: #5eead4; }
-    .btn-danger { color: var(--red); border-color: rgba(248,113,113,0.35); background: var(--red-bg); }
-    .btn-danger:hover { background: rgba(248,113,113,0.18); border-color: var(--red); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 12px; min-height: 32px; border-radius: var(--radius-sm); font: 500 13px var(--font); border: 1px solid var(--control-border); background: var(--surface-2); color: var(--text); cursor: pointer; text-decoration: none; transition: background 150ms, border-color 150ms, color 150ms; }
+    .btn:hover:not(:disabled) { background: var(--surface-3); border-color: var(--text-3); }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .btn[aria-disabled="true"] { cursor: wait; }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-subtle { background: transparent; border-color: transparent; color: var(--text-2); }
+    .btn-subtle:hover:not(:disabled) { background: var(--surface-2); border-color: var(--border-2); color: var(--text); }
+    .btn-danger { color: var(--red); border-color: var(--red-border); background: var(--red-bg); }
+    .btn-danger:hover:not(:disabled) { background: var(--red-bg-hover); border-color: var(--red); }
     .icon-btn { padding: 6px 10px; }
 
     /* Form */
-    .sidebar-header { padding: 14px 16px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .sidebar-title { font-size: 15px; font-weight: 600; }
+    .sidebar-header { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; background: var(--surface); }
+    .sidebar-title { font-family: var(--display); font-size: 14.5px; font-weight: 600; letter-spacing: -0.015em; color: var(--text); }
     #form-toggle-btn { display: none; }
-    .sidebar-form { flex: 1; overflow-y: auto; padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 20px; }
-    .form-section { display: flex; flex-direction: column; gap: 12px; }
-    .form-section-label { font-size: 13px; font-weight: 600; color: var(--text-2); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .optional-badge { font-size: 12px; font-weight: 400; color: var(--text-3); }
-    .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-    .field-label { font-size: 12px; font-weight: 500; color: var(--text-2); }
-    .req { color: var(--accent); font-weight: 700; }
-    .field-hint { font-size: 12px; color: var(--text-3); line-height: 1.45; }
-    .input-box { position: relative; display: flex; align-items: center; border-radius: var(--radius-sm); border: 1px solid var(--border-2); background: var(--bg); transition: border-color 150ms; }
+    .sidebar-form { flex: 1; overflow-y: auto; padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 11px; }
+    #vector-form { display: flex; flex-direction: column; gap: 11px; }
+    .form-section { display: flex; flex-direction: column; gap: 7px; }
+    .form-section + .form-section { padding-top: 10px; border-top: 1px solid var(--border); }
+    .form-section-label { font-family: var(--display); font-size: 13px; font-weight: 600; color: var(--text); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .optional-badge { font-size: 11px; font-weight: 500; color: var(--text-3); padding: 1px 8px; border-radius: var(--radius-pill); background: var(--surface-panel); border: 1px solid var(--border); }
+    .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .field-label { font-size: 12.5px; font-weight: 500; color: var(--text-2); }
+    .field-hint { font-size: 11.5px; color: var(--text-3); line-height: 1.42; }
+    .input-box { position: relative; display: flex; align-items: center; border-radius: var(--radius-sm); border: 1px solid var(--control-border); background: var(--bg); transition: border-color 150ms, box-shadow 150ms, background 150ms; }
     .input-box:hover { border-color: var(--text-3); }
-    .input-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-    .input-box:has([aria-invalid="true"]) { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+    .input-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-bg); }
+    .input-box:has([aria-invalid="true"]) { border-color: var(--red); box-shadow: 0 0 0 2px var(--red-bg); }
     .input-box:has(:disabled) { opacity: .5; }
-    .input-box input, .input-box select { border: none; background: transparent; padding: 8px 10px; flex: 1; width: 100%; min-width: 0; font: 13px var(--font); color: var(--text); outline: none; }
+    .input-box input, .input-box select { border: none; background: transparent; padding: 7px 11px; flex: 1; width: 100%; min-width: 0; font: 13.5px var(--font); color: var(--text); outline: none; }
     .input-box input::placeholder { color: var(--text-3); }
-    .input-box select { appearance: none; padding-inline-end: 28px; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238f9aab' d='M6 9L1 4h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
+    .input-box select { appearance: none; padding-inline-end: 28px; cursor: pointer; background-image: var(--chevron-url); background-repeat: no-repeat; background-position: right 10px center; }
+    .input-box select option { background: var(--surface); color: var(--text); }
     [dir="rtl"] .input-box select { background-position: left 10px center; }
-    .vec-count { padding: 1px 7px; margin-inline-end: 7px; border-radius: 99px; background: var(--accent-bg); color: var(--accent); font-size: 12px; font-weight: 600; flex-shrink: 0; }
-    .form-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
-    .advanced-toggle { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border: none; border-top: 1px solid var(--border); background: transparent; color: var(--text-2); font: 600 13px var(--font); cursor: pointer; }
-    .advanced-toggle:hover { color: var(--text); }
+    .vec-count { padding: 1px 8px; margin-inline-end: 7px; border-radius: var(--radius-pill); background: var(--accent-bg); color: var(--accent); font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+    .form-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+    .advanced-toggle { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 8px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-panel); color: var(--text-2); font: 500 12.5px var(--font); cursor: pointer; transition: border-color 150ms, color 150ms, background 150ms; }
+    .advanced-toggle:hover { color: var(--text); border-color: var(--border-2); background: var(--surface-2); }
     .advanced-toggle i { font-size: 12px; transition: transform 200ms; }
-    #advanced-options { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+    #advanced-options { display: flex; flex-direction: column; gap: 10px; padding: 11px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); }
     #advanced-options[hidden] { display: none; }
     .check-row { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--text); cursor: pointer; line-height: 1.4; }
     .check-row input { accent-color: var(--accent); margin-top: 2px; }
     .check-row small { display: block; font-size: 12px; color: var(--text-3); }
     .notice-body { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
-    .key-form { display: flex; gap: 6px; }
-    .key-form input { flex: 1; min-width: 0; }
-    .notice { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--orange-bg); color: var(--orange); font-size: 12px; line-height: 1.5; }
-    .sidebar-footer { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
-    .btn-launch { width: 100%; padding: 10px 16px; font-size: 13px; }
-    .btn-launch.is-loading { pointer-events: none; background: var(--surface-3); border-color: var(--border); color: var(--text); }
+    .key-form { display: flex; gap: 6px; flex-wrap: wrap; }
+    .key-form .input-box { flex: 1 1 120px; }
+    .notice { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--orange-bg); border: 1px solid var(--orange-border); color: var(--orange); font-size: 12px; line-height: 1.45; }
+    .notice .field-label { color: var(--text); }
+    .api-key-status { font-size: 12px; line-height: 1.4; }
+    .api-key-status:empty { display: none; }
+    .api-key-status.is-error { color: var(--red); }
+    .api-key-status.is-warn { color: var(--orange); }
+    .sidebar-footer { padding: 12px 16px; border-top: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; gap: 7px; flex-shrink: 0; }
+    .btn-launch { width: 100%; padding: 10px 16px; font-family: var(--display); font-size: 14px; font-weight: 600; letter-spacing: -0.01em; border-radius: var(--radius-sm); box-shadow: 0 2px 8px rgba(16, 24, 32, 0.16); }
+    .btn-launch.is-loading { background: var(--surface-3); border-color: var(--control-border); color: var(--text); }
     .btn-busy { display: none; align-items: center; gap: 8px; }
     .btn-launch.is-loading .btn-busy { display: inline-flex; }
     .btn-launch.is-loading .btn-label { display: none; }
-    .spinner { width: 13px; height: 13px; border: 2px solid var(--border-2); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
-    .form-summary, .form-legal { font-size: 12px; color: var(--text-3); line-height: 1.4; }
-    .form-error { display: none; font-size: 12px; color: var(--red); }
-    .form-error.is-visible { display: block; }
+    .spinner { width: 13px; height: 13px; border: 2px solid var(--border-2); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; flex-shrink: 0; }
+    .form-summary, .form-legal { font-size: 11.5px; color: var(--text-3); line-height: 1.42; }
+    .form-error { display: none; font-size: 12px; line-height: 1.45; color: var(--red); background: var(--red-bg); border: 1px solid var(--red-border); border-radius: var(--radius-sm); padding: 8px 10px; gap: 8px; align-items: flex-start; }
+    .form-error.is-visible { display: flex; }
+    .form-error i { margin-top: 2px; flex-shrink: 0; }
 
     /* Current run */
-    .run-bar { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; padding: 10px 16px; background: var(--surface); flex-shrink: 0; }
-    .run-title { font-size: 15px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
-    .run-step { font-size: 12px; color: var(--text-3); white-space: nowrap; }
+    .run-bar { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; padding: 11px 18px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .run-title { font-family: var(--display); font-size: 15.5px; font-weight: 700; min-width: 0; overflow-wrap: anywhere; letter-spacing: -0.01em; }
+    .run-step { font-family: var(--mono); font-size: 11.5px; color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .run-actions { display: flex; gap: 8px; margin-inline-start: auto; flex-wrap: wrap; }
     .progress { height: 2px; flex-shrink: 0; overflow: hidden; background: var(--surface); }
     .progress-bar { height: 100%; width: 0; background: var(--accent); transition: width 300ms ease; }
-    .run-error { display: none; padding: 10px 16px; background: var(--red-bg); color: var(--red); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+    .run-error { display: none; padding: 10px 16px; background: var(--red-bg); border-bottom: 1px solid var(--red-border); color: var(--red); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
     .run-error.is-visible { display: block; }
-    .run-error small { display: block; color: var(--text-2); font-size: 12px; }
+    .run-error small { display: block; color: var(--text-2); font-size: 12px; margin-top: 2px; }
+    .run-message { padding: 8px 16px; background: var(--orange-bg); border-bottom: 1px solid var(--orange-border); color: var(--orange); font-size: 13px; line-height: 1.5; }
+    .run-message:empty { display: none; }
 
     /* Tabs */
-    .view-tabs { display: flex; padding: 0 8px; border-bottom: 1px solid var(--border); background: var(--surface); flex-shrink: 0; overflow-x: auto; scrollbar-width: none; }
-    .view-tab { padding: 10px 12px; font: 500 13px var(--font); color: var(--text-3); border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+    .view-tabs { display: flex; padding: 0 14px; border-bottom: 1px solid var(--border); background: var(--surface); flex-shrink: 0; overflow-x: auto; scrollbar-width: none; gap: 4px; }
+    .view-tab { padding: 10px 13px; font: 500 13px var(--font); color: var(--text-3); border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; display: flex; align-items: center; gap: 7px; transition: color 150ms; }
     .view-tab i { font-size: 12px; }
     .view-tab:hover { color: var(--text); }
-    .view-tab.is-active { color: var(--text); border-bottom-color: var(--accent); }
-    .view-panel { flex: 1; flex-direction: column; min-height: 0; position: relative; }
+    .view-tab:focus-visible { outline-offset: -3px; }
+    .view-tab.is-active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+    .view-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; position: relative; }
 
     /* Empty states */
-    .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; padding: 32px; gap: 16px; text-align: center; }
-    .empty-desc { font-size: 15px; color: var(--text); max-width: 42ch; line-height: 1.5; text-wrap: balance; }
-    .empty-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; list-style: none; padding: 0; }
-    .empty-step { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-3); }
-    .step-dot { width: 20px; height: 20px; border-radius: 50%; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--text-2); }
-    .panel-empty { color: var(--text-3); font-size: 13px; text-align: center; padding: 48px 16px; }
+    .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; padding: 28px; position: relative; overflow: hidden; }
+    .empty-watermark { position: absolute; width: 340px; height: 340px; color: var(--mark-color); opacity: 0.025; pointer-events: none; inset-inline-end: -70px; bottom: -70px; }
+    .empty-card { position: relative; z-index: 1; width: 100%; max-width: 580px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px 30px; display: flex; flex-direction: column; gap: 20px; text-align: start; box-shadow: var(--card-shadow); }
+    .empty-head { display: flex; align-items: center; gap: 14px; }
+    .empty-icon { width: 42px; height: 42px; border-radius: var(--radius); background: var(--accent-bg); border: 1px solid var(--accent-border); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+    .empty-head-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .empty-title { font-family: var(--display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
+    .empty-desc { font-size: 14px; color: var(--text-2); line-height: 1.55; }
+    .empty-steps { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 0; }
+    .empty-step { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px; border-radius: var(--radius-sm); background: var(--surface-panel); border: 1px solid var(--border); }
+    .empty-step-num { width: 24px; height: 24px; border-radius: var(--radius-pill); background: var(--accent-bg); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; font-family: var(--display); font-size: 12px; font-weight: 700; }
+    .empty-step-text { font-size: 13px; color: var(--text); font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
+    .empty-foot { display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding-top: 4px; flex-wrap: wrap; }
+    .empty-demo-btn { border: 1px solid var(--border-2); background: var(--surface-panel); color: var(--text); border-radius: var(--radius-sm); padding: 8px 14px; }
+    .empty-demo-btn:hover:not(:disabled) { background: var(--surface-2); border-color: var(--accent); }
+    .panel-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--text-3); font-size: 13.5px; text-align: center; padding: 56px 24px; margin: auto; max-width: 44ch; line-height: 1.5; }
+    .panel-empty-busy { display: none; align-items: center; gap: 8px; padding: 5px 14px; border-radius: var(--radius-pill); background: var(--accent-bg); border: 1px solid var(--accent-border); color: var(--accent); font-size: 12px; font-weight: 600; }
+    .app.is-busy .panel-empty-busy { display: inline-flex; }
 
     /* Report */
-    #report-panel { overflow-y: auto; padding: 24px; }
-    .report-body { width: 100%; max-width: 760px; margin-inline: auto; display: flex; flex-direction: column; gap: 16px; }
-    .report-header { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
-    .report-title { font-size: 20px; font-weight: 700; }
-    .report-conf { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; }
-    .conf-high { background: var(--green-bg); color: var(--green); }
-    .conf-medium { background: var(--orange-bg); color: var(--orange); }
-    .conf-low { background: var(--red-bg); color: var(--red); }
-    #report-highlights { display: flex; flex-direction: column; gap: 6px; list-style: none; padding: 12px 14px; background: var(--surface); border-radius: var(--radius); }
+    #report-panel { overflow-y: auto; padding: 26px 30px; }
+    .report-body { width: 100%; max-width: 820px; margin-inline: auto; display: flex; flex-direction: column; gap: 16px; }
+    .report-header { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; padding: 16px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--card-shadow); }
+    .report-title { font-family: var(--display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .report-conf { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; padding: 4px 12px; border-radius: var(--radius-pill); }
+    .conf-high { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+    .conf-medium { background: var(--orange-bg); color: var(--orange); border: 1px solid var(--orange-border); }
+    .conf-low { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+    #report-highlights { display: flex; flex-direction: column; gap: 4px; list-style: none; counter-reset: rh; padding: 14px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--card-shadow); }
     #report-highlights:empty { display: none; }
-    #report-highlights li { font-size: 14px; font-weight: 500; line-height: 1.5; padding-inline-start: 14px; position: relative; }
-    #report-highlights li::before { content: ''; position: absolute; inset-inline-start: 0; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-    #report-summary { font-size: 14px; color: var(--text-2); line-height: 1.65; overflow-wrap: anywhere; }
-    #report-summary h1, #report-summary h2, #report-summary h3 { color: var(--text); font-size: 15px; font-weight: 600; margin: 20px 0 6px; }
+    #report-highlights li { counter-increment: rh; display: flex; align-items: center; gap: 12px; padding: 8px 4px; border-bottom: 1px solid var(--border); font-size: 13.5px; font-weight: 500; line-height: 1.5; }
+    #report-highlights li:last-child { border-bottom: none; }
+    #report-highlights li::before { content: counter(rh); width: 22px; height: 22px; border-radius: var(--radius-pill); background: var(--accent-bg); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; font-family: var(--display); font-size: 11.5px; font-weight: 700; flex-shrink: 0; }
+    .report-article { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px 26px; box-shadow: var(--card-shadow); }
+    #report-summary { font-size: 14px; color: var(--text-2); line-height: 1.7; overflow-wrap: anywhere; max-width: 72ch; }
+    #report-summary h1, #report-summary h2, #report-summary h3 { font-family: var(--display); color: var(--text); font-size: 15.5px; font-weight: 700; margin: 22px 0 8px; padding-bottom: 5px; border-bottom: 1px solid var(--border); letter-spacing: -0.01em; }
     #report-summary > :first-child { margin-top: 0; }
-    #report-summary p, #report-summary ul, #report-summary ol, #report-summary pre, #report-summary table { margin-bottom: 10px; }
+    #report-summary p, #report-summary ul, #report-summary ol, #report-summary pre, #report-summary table, #report-summary blockquote { margin-bottom: 12px; }
     #report-summary ul, #report-summary ol { padding-inline-start: 20px; }
     #report-summary strong { color: var(--text); }
     #report-summary a { color: var(--accent); }
-    #report-summary code, #report-summary pre { font-family: var(--mono); font-size: 13px; }
-    #report-summary pre { overflow-x: auto; }
+    #report-summary code, #report-summary pre { font-family: var(--mono); font-size: 12.5px; }
+    #report-summary code { background: var(--surface-panel); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1px 6px; color: var(--text); }
+    #report-summary pre { overflow-x: auto; background: var(--surface-panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
+    #report-summary pre code { background: none; border: none; padding: 0; }
+    #report-summary blockquote { border-inline-start: 2px solid var(--accent); padding-inline-start: 12px; color: var(--text-2); background: var(--surface-panel); padding-block: 8px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+    #report-summary hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+    #report-summary table { display: block; overflow-x: auto; max-width: 100%; overflow-wrap: normal; border-collapse: collapse; border: 1px solid var(--border); border-radius: var(--radius); }
+    #report-summary th, #report-summary td { padding: 8px 12px; border-bottom: 1px solid var(--border); text-align: start; font-size: 13px; }
+    #report-summary th { background: var(--surface-panel); color: var(--text); font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+    #report-summary tr:last-child td { border-bottom: none; }
 
     /* Graph */
+    #graph-live, #graph-svg-container { flex: 1; min-height: 0; position: relative; }
+    #graph-svg-container { display: flex; flex-direction: column; }
     #graph-canvas { position: absolute; inset: 0; }
-    .empty-state { position: relative; }
     .svg-stage { flex: 1; position: relative; overflow: hidden; cursor: grab; touch-action: none; min-height: 0; }
     .svg-stage.is-panning { cursor: grabbing; }
     .svg-stage:focus-visible { outline-offset: -2px; }
     #graph-svg-holder { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
     #graph-svg-holder svg { display: block; }
-    .svg-controls { position: absolute; top: 12px; inset-inline-end: 12px; z-index: 5; display: flex; gap: 4px; }
-    .svg-controls .btn { min-width: 34px; padding: 6px 10px; }
-    .graph-stats { position: absolute; top: 12px; inset-inline-start: 12px; z-index: 10; background: var(--surface); padding: 4px 10px; border-radius: 99px; font-size: 12px; color: var(--text-2); pointer-events: none; }
-    .graph-stats .val { color: var(--text); font-weight: 600; }
+    .svg-controls { position: absolute; top: 12px; inset-inline-end: 12px; z-index: 5; display: flex; gap: 2px; background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius); padding: 3px; box-shadow: 0 4px 12px rgba(16, 24, 32, 0.22); }
+    .svg-controls .btn { min-width: 32px; padding: 6px 8px; border-color: transparent; background: transparent; }
+    .svg-controls .btn:hover:not(:disabled) { background: var(--surface-2); border-color: transparent; }
+    .graph-stats { position: absolute; top: 12px; inset-inline-start: 12px; z-index: 10; background: var(--surface); border: 1px solid var(--border-2); padding: 4px 10px; border-radius: var(--radius-pill); font-family: var(--mono); font-size: 11.5px; color: var(--text-2); pointer-events: none; }
+    .graph-stats .val { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .graph-text { padding: 0 16px; border-top: 1px solid var(--border-2); background: var(--surface); }
+    .graph-text summary { padding: 10px 0; color: var(--text); font-size: 13.5px; font-weight: 500; cursor: pointer; }
+    .graph-text-content { max-block-size: min(34vh, 250px); overflow: auto; padding: 2px 4px 12px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+    .graph-text-content h3 { padding-block: 6px; font-size: 13.5px; }
+    .graph-text-content ul { padding-inline-start: 22px; }
+    .graph-text-content table { border-collapse: collapse; width: 100%; }
+    .graph-text-content th, .graph-text-content td { border-bottom: 1px solid var(--border-2); padding: 4px 8px; text-align: start; }
 
     /* Timeline */
-    #timeline-container { overflow-y: auto; padding: 24px; }
-    #timeline-steps { width: 100%; max-width: 760px; margin-inline: auto; }
-    .tl-confidence { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; font-size: 13px; color: var(--text-2); }
-    .tl-step { display: flex; gap: 12px; }
-    .tl-rail { width: 12px; display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
-    .tl-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--kind); margin-top: 5px; flex-shrink: 0; }
-    .tl-line { width: 1px; flex: 1; background: var(--border-2); margin-top: 4px; }
-    .tl-body { flex: 1; min-width: 0; padding-bottom: 20px; }
-    .tl-label { font-size: 14px; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
-    .tl-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; font-size: 12px; color: var(--text-3); }
+    #timeline-container { overflow-y: auto; padding: 26px 30px; }
+    #timeline-steps { width: 100%; max-width: 820px; margin-inline: auto; }
+    .tl-confidence { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 18px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); font-size: 13.5px; color: var(--text-2); box-shadow: var(--card-shadow); }
+    .tl-step { display: flex; gap: 14px; margin-bottom: 14px; }
+    .tl-rail { width: 16px; display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+    .tl-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--kind); border: 2px solid var(--bg); box-shadow: 0 0 0 4px var(--accent-bg); margin-top: 16px; flex-shrink: 0; }
+    .tl-line { width: 1.5px; flex: 1; background: var(--border); margin-top: 6px; border-radius: 2px; }
+    .tl-body { flex: 1; min-width: 0; padding: 14px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--card-shadow); }
+    .tl-label { font-size: 13.5px; font-weight: 600; color: var(--text); line-height: 1.45; overflow-wrap: anywhere; }
+    .tl-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; font-size: 12px; color: var(--text-3); }
     .tl-kind { color: var(--kind); font-weight: 600; }
-    .tl-via { font-family: var(--mono); }
-    .tl-corr { color: var(--green); font-weight: 600; }
-    .tl-facts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
-    .tl-fact { font-size: 12px; background: var(--surface-2); color: var(--text-2); padding: 2px 8px; border-radius: 99px; overflow-wrap: anywhere; }
+    .tl-via { font-family: var(--mono); font-size: 11.5px; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--surface-panel); border: 1px solid var(--border); color: var(--text-2); }
+    .tl-corr { font-size: 12px; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; margin-inline-start: auto; }
+    .tl-facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .tl-fact { font-size: 12px; background: var(--surface-panel); border: 1px solid var(--border); color: var(--text-2); padding: 3px 10px; border-radius: var(--radius-pill); overflow-wrap: anywhere; }
 
     /* Console */
-    .console-label { font-size: 12px; color: var(--text-3); padding: 12px 16px 0; }
-    #terminal-logs { flex: 1; padding: 8px 16px 16px; overflow-y: auto; font-family: var(--mono); font-size: 12px; line-height: 1.7; color: var(--text-2); overflow-wrap: anywhere; }
+    .console-label { font-size: 12px; font-weight: 600; color: var(--text-2); padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--surface); }
+    #terminal-logs { flex: 1; padding: 12px 16px 16px; overflow-y: auto; font-family: var(--mono); font-size: 12px; line-height: 1.7; color: var(--text-2); overflow-wrap: anywhere; }
     .log-muted { color: var(--text-3); }
-    .log-step { color: var(--text); font-weight: 500; margin-top: 6px; }
+    .log-step { color: var(--text); font-weight: 500; margin-top: 8px; border-inline-start: 2px solid var(--accent); padding-inline-start: 8px; }
     .log-warn { color: var(--orange); }
     .log-error { color: var(--red); }
 
@@ -206,15 +323,19 @@
       .sidebar { width: 100%; flex: 1; border-inline-end: none; border-bottom: 1px solid var(--border); }
       .sidebar.is-collapsed { flex: 0 0 auto; }
       .sidebar.is-collapsed .sidebar-form, .sidebar.is-collapsed .sidebar-footer { display: none; }
-      .sidebar.is-collapsed .sidebar-header { padding-block: 6px; }
-      .sidebar:not(.is-collapsed) ~ .main-area { display: none; }
+      .sidebar.is-collapsed .sidebar-header { padding-block: 8px; border-bottom: none; }
+      .sidebar:not(.is-collapsed) ~ .main-area { flex: 0 0 auto; }
+      .sidebar:not(.is-collapsed) ~ .main-area > :is(.view-tabs, .view-panel, .progress) { display: none; }
       .workspace { flex-direction: column; }
       #form-toggle-btn { display: inline-flex; }
-      .input-box input, .input-box select { min-height: 44px; font-size: 16px; }
-      .btn, .lang-select, .view-tab { min-height: 44px; }
+      .input-box input, .input-box select { min-height: 44px; padding: 8px 10px; font-size: 16px; }
+      .btn, .lang-control, .lang-select, .view-tab, .advanced-toggle { min-height: 44px; }
       .btn { min-width: 44px; }
       .logo-sub { display: none; }
-      .topbar { height: 52px; padding: 0 12px; }
+      .lang-label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+      .topbar { min-height: 52px; padding-inline: 12px; }
+      .empty-card { padding: 20px; }
+      .empty-steps { grid-template-columns: 1fr; gap: 10px; }
       #report-panel, #timeline-container { padding: 16px; }
     }
     /* letter-spacing breaks the joining of Arabic letters */
@@ -230,18 +351,34 @@
   <!-- TOPBAR -->
   <header class="topbar">
     <div class="logo">
+      <svg class="logo-mark" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 200 200" aria-hidden="true">
+        <g fill="currentColor">
+          <g transform="translate(100 115.877132) rotate(0) translate(0 -63.508530)"><path d="M0 0 L-15.5 26.846788 A31 31 0 1 1 15.5 26.846788 Z"/></g>
+          <g transform="translate(100 115.877132) rotate(120) translate(0 -63.508530)"><path d="M0 0 L-15.5 26.846788 A31 31 0 1 1 15.5 26.846788 Z"/></g>
+          <g transform="translate(100 115.877132) rotate(240) translate(0 -63.508530)"><path d="M0 0 L-15.5 26.846788 A31 31 0 1 1 15.5 26.846788 Z"/></g>
+        </g>
+      </svg>
       <h1 class="logo-text">OSINT-D2</h1>
       <div class="logo-sub">{{ t.app_subtitle }}</div>
     </div>
     <div class="topbar-actions">
       <span id="badge-status" class="badge badge-ok" role="status" aria-live="polite"><span class="badge-dot"></span> {{ t.status_ready }}</span>
-      <select id="ui-lang-select" class="lang-select" aria-label="{{ t.label_ui_lang }}" onchange="window.location.href='/?lang='+this.value">
-        <option value="en" {% if ui_lang == 'en' %}selected{% endif %}>EN</option>
-        <option value="es" {% if ui_lang == 'es' %}selected{% endif %}>ES</option>
-        <option value="pt" {% if ui_lang == 'pt' %}selected{% endif %}>PT</option>
-        <option value="ar" {% if ui_lang == 'ar' %}selected{% endif %}>AR</option>
-        <option value="ru" {% if ui_lang == 'ru' %}selected{% endif %}>RU</option>
-      </select>
+      <button id="theme-toggle" type="button" class="btn icon-btn" onclick="toggleTheme()" aria-label="{{ t.theme_toggle }}" title="{{ t.theme_toggle }}" aria-pressed="false">
+        <i id="theme-icon" class="fa-solid fa-sun" aria-hidden="true"></i>
+      </button>
+      <div class="lang-wrap">
+        <label class="lang-label" for="ui-lang-select">{{ t.label_ui_lang }}</label>
+        <div class="lang-control">
+          <i class="fa-solid fa-globe" aria-hidden="true"></i>
+          <select id="ui-lang-select" class="lang-select" onchange="window.location.href='/?lang='+this.value">
+            <option value="en" {% if ui_lang == 'en' %}selected{% endif %}>EN</option>
+            <option value="es" {% if ui_lang == 'es' %}selected{% endif %}>ES</option>
+            <option value="pt" {% if ui_lang == 'pt' %}selected{% endif %}>PT</option>
+            <option value="ar" {% if ui_lang == 'ar' %}selected{% endif %}>AR</option>
+            <option value="ru" {% if ui_lang == 'ru' %}selected{% endif %}>RU</option>
+          </select>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -252,18 +389,24 @@
     <aside id="control-panel" class="sidebar">
       <div class="sidebar-header">
         <h2 class="sidebar-title">{{ t.section_config }}</h2>
-        <button onclick="toggleForm()" class="btn icon-btn" id="form-toggle-btn" aria-label="{{ t.aria_toggle_form }}" aria-expanded="true" aria-controls="vector-form"><i id="form-chevron" class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>
+        <button onclick="toggleForm()" class="btn icon-btn" id="form-toggle-btn" aria-label="{{ t.aria_toggle_form }}" aria-expanded="true" aria-controls="sidebar-fields sidebar-footer"><i id="form-chevron" class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>
       </div>
-      <div id="vector-form" class="sidebar-form">
-        <div id="api-key-notice" class="notice" role="note" style="display:none">
-          <i class="fa-solid fa-triangle-exclamation" aria-hidden="true" style="margin-top:2px"></i>
-          <div class="notice-body">
-            <span>{{ t.warn_no_api_key }}</span>
-            <form id="api-key-form" class="key-form" onsubmit="saveApiKey(event)" autocomplete="off">
-              <input type="password" id="api-key-input" class="form-input" aria-label="{{ t.label_api_key }}" placeholder="{{ t.label_api_key }}" autocomplete="off" required maxlength="512">
-              <button type="submit" class="btn">{{ t.btn_save_key }}</button>
-            </form>
-            <span id="api-key-status" role="status"></span>
+      <div id="sidebar-fields" class="sidebar-form">
+        <form id="vector-form" novalidate>
+        <div class="form-row">
+          <div class="field">
+            <label class="field-label" for="mode-select">{{ t.label_mode }}</label>
+            <div class="input-box">
+              <select id="mode-select"><option value="agent">{{ t.mode_agent }}</option><option value="phone">{{ t.mode_telecom }}</option></select>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="lang-select">{{ t.label_lang }}</label>
+            <div class="input-box">
+              <select id="lang-select">
+                {% for value, label in [('en', 'English'), ('es', 'Español'), ('pt', 'Português'), ('ar', 'العربية'), ('ru', 'Русский')] %}<option value="{{ value }}" lang="{{ value }}" {% if ui_lang == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+              </select>
+            </div>
           </div>
         </div>
 
@@ -271,15 +414,16 @@
         <div class="form-section">
           <div class="form-section-label">{{ t.section_identity }}</div>
           <div class="field">
-            <label class="field-label" for="target-input">{{ t.label_target }} <span class="req" aria-hidden="true">*</span></label>
+            <label class="field-label" for="target-input">{{ t.label_target }} <span class="optional-badge">{{ t.optional }}</span></label>
             <div class="input-box">
-              <input type="text" id="target-input" aria-required="true" aria-describedby="form-error" maxlength="200" value="" placeholder="{{ t.label_target_hint }}">
+              <input type="text" id="target-input" dir="auto" aria-describedby="target-hint" maxlength="200">
             </div>
+            <div class="field-hint" id="target-hint">{{ t.label_target_hint }}</div>
           </div>
           <div class="field">
             <label class="field-label" for="usernames-input">{{ t.label_usernames }}</label>
             <div class="input-box">
-              <input type="text" id="usernames-input" dir="ltr" aria-describedby="usernames-hint" value="" placeholder="username1, username2" oninput="updateVecCounts()">
+              <input type="text" id="usernames-input" dir="ltr" aria-describedby="usernames-hint" placeholder="username1, username2">
               <span class="vec-count" id="vc-users" aria-hidden="true" hidden>0</span>
             </div>
             <div class="field-hint" id="usernames-hint">{{ t.label_usernames_hint }}</div>
@@ -292,16 +436,17 @@
           <div class="field">
             <label class="field-label" for="emails-input">{{ t.label_emails }}</label>
             <div class="input-box">
-              <input type="text" id="emails-input" dir="ltr" value="" placeholder="{{ t.placeholder_email }}" oninput="updateVecCounts()">
+              <input type="text" id="emails-input" dir="ltr" placeholder="{{ t.placeholder_email }}">
               <span class="vec-count" id="vc-emails" aria-hidden="true" hidden>0</span>
             </div>
           </div>
           <div class="field">
             <label class="field-label" for="phones-input">{{ t.label_phones }}</label>
             <div class="input-box">
-              <input type="text" id="phones-input" dir="ltr" value="" placeholder="{{ t.placeholder_phone }}" oninput="updateVecCounts()">
+              <input type="text" id="phones-input" dir="ltr" aria-describedby="phone-required-hint" placeholder="{{ t.placeholder_phone }}">
               <span class="vec-count" id="vc-phones" aria-hidden="true" hidden>0</span>
             </div>
+            <div class="field-hint" id="phone-required-hint" hidden>{{ t.err_phone_required }}</div>
           </div>
         </div>
 
@@ -311,7 +456,7 @@
           <div class="field">
             <label class="field-label" for="anchors-input">{{ t.label_anchors }}</label>
             <div class="input-box">
-              <input type="text" id="anchors-input" dir="ltr" aria-describedby="anchors-hint" value="" placeholder="github:user, web:https://..." oninput="updateVecCounts()">
+              <input type="text" id="anchors-input" dir="ltr" aria-describedby="anchors-hint" placeholder="github:user, web:https://...">
               <span class="vec-count" id="vc-anchors" aria-hidden="true" hidden>0</span>
             </div>
             <div class="field-hint" id="anchors-hint">{{ t.anchors_hint }}</div>
@@ -319,43 +464,28 @@
         </div>
 
         <!-- Engine config -->
-        <div class="form-section">
+        <div class="form-section" id="agent-options">
+          <div class="field">
+            <label class="field-label" for="ai-provider-select">{{ t.label_provider }}</label>
+            <div class="input-box">
+              {% set provider_labels = {'deepseek':'DeepSeek', 'openai':'OpenAI', 'ollama':'Ollama', 'groq':'Groq', 'groq-70b':'Groq 70B', 'groq-fast':'Groq Fast', 'openrouter':'OpenRouter', 'huggingface':'Hugging Face'} %}
+              {% set presets = ai_providers | default({'deepseek': {}, 'openai': {}, 'ollama': {}}) %}
+              <select id="ai-provider-select" aria-describedby="provider-privacy" data-configured-provider="{{ ai_provider | e }}">
+                {% for value, preset in presets.items() %}<option value="{{ value | e }}"{% if ai_provider == value %} selected{% endif %}{% if preset.key_configured | default(false) %} data-key-configured="true"{% endif %}>{{ preset.label | default(provider_labels.get(value, value)) | e }}</option>{% endfor %}
+                {% if ai_provider not in presets %}<option value="{{ ai_provider | e }}" selected data-custom>{{ ai_provider | e }}</option>{% endif %}
+              </select>
+            </div>
+            <small id="provider-privacy" class="field-hint">{{ t.provider_privacy }}</small>
+          </div>
           <button type="button" onclick="toggleAdvanced()" class="advanced-toggle" aria-expanded="false" aria-controls="advanced-options" id="adv-toggle">
             <span>{{ t.section_engine }}</span>
             <i id="adv-chevron" class="fa-solid fa-chevron-down" aria-hidden="true"></i>
           </button>
           <div id="advanced-options" hidden>
-            <div class="form-row">
-              <div class="field">
-                <label class="field-label" for="mode-select">{{ t.label_mode }}</label>
-                <div class="input-box">
-                  <select id="mode-select" onchange="updateModeUI()"><option value="agent">{{ t.mode_agent }}</option><option value="phone">{{ t.mode_telecom }}</option></select>
-                </div>
-              </div>
-              <div class="field">
-                <label class="field-label" for="ai-provider-select">{{ t.label_provider }}</label>
-                <div class="input-box">
-                  <select id="ai-provider-select" onchange="updateModeUI()">
-                    {% for value, label in [('deepseek', 'DeepSeek'), ('openai', 'OpenAI'), ('ollama', 'Ollama')] %}<option value="{{ value }}" {% if ai_provider == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
-                    {% if ai_provider not in ['deepseek', 'openai', 'ollama'] %}<option value="{{ ai_provider }}" selected>{{ ai_provider }}</option>{% endif %}
-                  </select>
-                </div>
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="field">
-                <label class="field-label" for="lang-select">{{ t.label_lang }}</label>
-                <div class="input-box">
-                  <select id="lang-select">
-                    {% for value, label in [('en', 'English'), ('es', 'Español'), ('pt', 'Português'), ('ar', 'العربية'), ('ru', 'Русский')] %}<option value="{{ value }}" {% if ui_lang == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
-                  </select>
-                </div>
-              </div>
-              <div class="field">
-                <label class="field-label" for="max-steps-input">{{ t.label_steps }}</label>
-                <div class="input-box">
-                  <input type="number" id="max-steps-input" value="6" min="3" max="15">
-                </div>
+            <div class="field">
+              <label class="field-label" for="max-steps-input">{{ t.label_steps }}</label>
+              <div class="input-box">
+                <input type="number" id="max-steps-input" value="6" min="3" max="15">
               </div>
             </div>
             <label class="check-row">
@@ -368,14 +498,30 @@
             </label>
           </div>
         </div>
+        </form>
+        <div id="api-key-notice" class="notice" hidden>
+          <i class="fa-solid fa-triangle-exclamation" aria-hidden="true" style="margin-top:2px"></i>
+          <div class="notice-body">
+            <span id="api-key-hint">{{ t.warn_no_api_key }}</span>
+            <label class="field-label" for="api-key-input" id="api-key-label">{{ t.label_api_key }}</label>
+            <form id="api-key-form" class="key-form" onsubmit="saveApiKey(event)" autocomplete="off">
+              <div class="input-box">
+                <input type="password" id="api-key-input" aria-describedby="api-key-hint api-key-status" autocomplete="off" required maxlength="512">
+              </div>
+              <button type="submit" id="btn-save-key" class="btn">{{ t.btn_save_key }}</button>
+            </form>
+            <span id="api-key-status" class="api-key-status" role="status"></span>
+          </div>
+        </div>
       </div>
 
-      <div class="sidebar-footer">
+      <div class="sidebar-footer" id="sidebar-footer">
         <p id="form-error" class="form-error" role="alert"></p>
-        <button id="btn-start" onclick="launchInvestigation()" class="btn btn-primary btn-launch">
+        <button id="btn-start" form="vector-form" type="submit" class="btn btn-primary btn-launch">
           <span class="btn-label">{{ t.btn_start }}</span>
           <span class="btn-busy"><span class="spinner" aria-hidden="true"></span> {{ t.status_investigating }}</span>
         </button>
+        <button id="btn-demo" type="button" class="btn btn-subtle" onclick="showDemo()"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> {{ t.demo_button }}</button>
         <p class="form-summary" id="form-summary">{{ t.form_summary_default }}</p>
         <p class="form-legal">{{ t.authorized_use }}</p>
       </div>
@@ -385,21 +531,24 @@
     <main class="main-area">
       <!-- Current run: who, how far along, and what you can do with it -->
       <div id="run-bar" class="run-bar" hidden>
-        <h2 id="run-title" class="run-title" dir="auto"></h2>
+        <h2 id="run-title" class="run-title" dir="auto" tabindex="-1"></h2>
         <span id="step-counter" class="run-step"></span>
         <div class="run-actions">
-          <button id="btn-cancel" onclick="cancelInvestigation()" class="btn btn-danger" style="display:none">
+          <button id="btn-reconnect" onclick="reconnectInvestigation()" class="btn" hidden>
+            <i class="fa-solid fa-rotate" aria-hidden="true"></i> {{ t.btn_reconnect }}
+          </button>
+          <button id="btn-cancel" onclick="cancelInvestigation()" class="btn btn-danger" hidden>
             <i class="fa-solid fa-stop" aria-hidden="true"></i> {{ t.btn_cancel }}
           </button>
-          <button id="btn-download-pdf" onclick="downloadArtefact('pdf')" class="btn" style="display:none">
-            <i class="fa-solid fa-download" aria-hidden="true"></i> PDF
-          </button>
-          <button id="btn-download-canvas" onclick="downloadArtefact('canvas')" class="btn" style="display:none">
-            <i class="fa-solid fa-download" aria-hidden="true"></i> Canvas
-          </button>
+          {% for type, label in [('html', t.download_html), ('pdf', t.download_pdf), ('canvas', t.download_canvas)] %}
+          <a id="btn-download-{{ type }}" class="btn" download hidden>
+            <i class="fa-solid fa-download" aria-hidden="true"></i> {{ label }}
+          </a>
+          {% endfor %}
         </div>
       </div>
-      <div class="progress"><div id="progress-bar" class="progress-bar"></div></div>
+      <div class="progress" aria-hidden="true"><div id="progress-bar" class="progress-bar"></div></div>
+      <div id="run-message" class="run-message" role="status"></div>
       <div id="run-error" class="run-error" role="alert"></div>
       <nav class="view-tabs" role="tablist" aria-label="{{ t.aria_views }}">
         <button class="view-tab is-active" id="tab-graph" data-view="graph" role="tab" aria-selected="true" aria-controls="graph-container"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i> {{ t.tab_graph }}</button>
@@ -409,7 +558,7 @@
       </nav>
 
       <!-- Console -->
-      <div id="view-console" class="view-panel" role="tabpanel" aria-labelledby="tab-console" style="display:none">
+      <div id="view-console" class="view-panel" role="tabpanel" aria-labelledby="tab-console" tabindex="0" hidden>
         <div class="console-label">{{ t.console_reasoning }}</div>
         <div id="terminal-logs" role="log" aria-live="polite" dir="auto">
           <div class="log-muted">{{ t.console_ready }}</div>
@@ -417,49 +566,94 @@
       </div>
 
       <!-- Report -->
-      <div id="report-panel" class="view-panel" role="tabpanel" aria-labelledby="tab-report" tabindex="0" style="display:none">
-        <p id="report-empty" class="panel-empty">{{ t.report_empty }}</p>
+      <div id="report-panel" class="view-panel" role="tabpanel" aria-labelledby="tab-report" tabindex="0" hidden>
+        <div id="report-empty" class="panel-empty">
+          <div class="panel-empty-busy" aria-hidden="true"><span class="spinner"></span><span>{{ t.status_investigating }}</span></div>
+          <p>{{ t.report_empty }}</p>
+        </div>
         <div id="report-body" class="report-body" hidden>
           <div class="report-header">
             <h3 class="report-title">{{ t.report_title }}</h3>
             <span id="report-confidence" class="report-conf"></span>
           </div>
           <ul id="report-highlights"></ul>
-          <div id="report-summary"></div>
+          <div class="report-article">
+            <div id="report-summary"></div>
+          </div>
         </div>
       </div>
 
-      <!-- Graph SVG -->
-      <div id="graph-svg-container" class="view-panel" role="tabpanel" aria-labelledby="tab-graph" style="display:none">
-        <div class="svg-controls" dir="ltr">
-          <button class="btn" onclick="zoomGraph(1.25)" aria-label="{{ t.graph_zoom_in }}"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
-          <button class="btn" onclick="zoomGraph(0.8)" aria-label="{{ t.graph_zoom_out }}"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
-          <button class="btn" onclick="fitGraph()" aria-label="{{ t.graph_fit }}"><i class="fa-solid fa-expand" aria-hidden="true"></i></button>
+      <!-- Graph -->
+      <div id="graph-container" class="view-panel" role="tabpanel" aria-labelledby="tab-graph" tabindex="0">
+        <div id="graph-svg-container" hidden>
+          <div class="svg-controls" dir="ltr">
+            <button class="btn" onclick="zoomGraph(1.25)" aria-label="{{ t.graph_zoom_in }}" title="{{ t.graph_zoom_in }}"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+            <button class="btn" onclick="zoomGraph(0.8)" aria-label="{{ t.graph_zoom_out }}" title="{{ t.graph_zoom_out }}"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+            <button class="btn" onclick="fitGraph()" aria-label="{{ t.graph_fit }}" title="{{ t.graph_fit }}"><i class="fa-solid fa-expand" aria-hidden="true"></i></button>
+          </div>
+          <div id="svg-stage" class="svg-stage" tabindex="0" dir="ltr" aria-label="{{ t.graph_stage_hint }}">
+            <div id="graph-svg-holder"></div>
+          </div>
         </div>
-        <div id="svg-stage" class="svg-stage" tabindex="0" dir="ltr" aria-label="{{ t.graph_stage_hint }}">
-          <div id="graph-svg-holder"></div>
+        <div id="graph-live">
+          <!-- vis-network empties its container, so it gets one of its own -->
+          <div id="graph-canvas" aria-hidden="true"></div>
+          <div id="graph-counter" class="graph-stats" hidden>
+            {{ t.graph_nodes }}: <span id="node-count" class="val">0</span> · {{ t.graph_edges }}: <span id="edge-count" class="val">0</span>
+          </div>
+          <div id="empty-state" class="empty-state">
+            <svg class="empty-watermark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" aria-hidden="true">
+              <g fill="currentColor">
+                <g transform="translate(100 115.877132) rotate(0) translate(0 -63.508530)"><path d="M0 0 L-15.5 26.846788 A31 31 0 1 1 15.5 26.846788 Z"/></g>
+                <g transform="translate(100 115.877132) rotate(120) translate(0 -63.508530)"><path d="M0 0 L-15.5 26.846788 A31 31 0 1 1 15.5 26.846788 Z"/></g>
+                <g transform="translate(100 115.877132) rotate(240) translate(0 -63.508530)"><path d="M0 0 L-15.5 26.846788 A31 31 0 1 1 15.5 26.846788 Z"/></g>
+              </g>
+            </svg>
+            <div class="empty-card">
+              <div class="empty-head">
+                <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-diagram-project"></i></span>
+                <div class="empty-head-text">
+                  <h3 class="empty-title">{{ t.empty_title }}</h3>
+                  <p class="empty-desc">{{ t.empty_desc }}</p>
+                </div>
+              </div>
+              <ol class="empty-steps">
+                <li class="empty-step"><span class="empty-step-num">1</span><span class="empty-step-text">{{ t.empty_step1 }}</span></li>
+                <li class="empty-step"><span class="empty-step-num">2</span><span class="empty-step-text">{{ t.empty_step2 }}</span></li>
+                <li class="empty-step"><span class="empty-step-num">3</span><span class="empty-step-text">{{ t.empty_step3 }}</span></li>
+              </ol>
+              <div class="empty-foot">
+                <button type="button" class="btn btn-subtle empty-demo-btn" onclick="showDemo()"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> {{ t.demo_button }}</button>
+              </div>
+            </div>
+          </div>
         </div>
+        <details id="graph-text" class="graph-text" hidden>
+          <summary id="graph-text-label">{{ t.graph_text }}</summary>
+          <div class="graph-text-content" role="region" aria-labelledby="graph-text-label" tabindex="0">
+            <h3>{{ t.graph_entities_heading }}</h3>
+            <ul id="graph-entities"></ul>
+            <h3 id="graph-relationships-heading">{{ t.graph_relationships_heading }}</h3>
+            <p id="graph-no-relationships">{{ t.graph_no_relationships }}</p>
+            <table id="graph-relationship-table" aria-labelledby="graph-relationships-heading" hidden>
+              <thead><tr>
+                <th scope="col">{{ t.graph_source }}</th>
+                <th scope="col">{{ t.graph_relation }}</th>
+                <th scope="col">{{ t.graph_target }}</th>
+              </tr></thead>
+              <tbody id="graph-relationships"></tbody>
+            </table>
+          </div>
+        </details>
       </div>
 
       <!-- Timeline -->
-      <div id="timeline-container" class="view-panel" role="tabpanel" aria-labelledby="tab-timeline" tabindex="0" style="display:none">
-        <div id="timeline-steps"><p class="panel-empty">{{ t.timeline_empty }}</p></div>
-      </div>
-
-      <!-- Graph (vis.js) -->
-      <div id="graph-container" class="view-panel" role="tabpanel" aria-labelledby="tab-graph" style="overflow:hidden">
-        <!-- vis-network empties its container, so it gets one of its own -->
-        <div id="graph-canvas"></div>
-        <div id="graph-counter" class="graph-stats" style="display:none">
-          {{ t.graph_nodes }}: <span id="node-count" class="val">0</span> · {{ t.graph_edges }}: <span id="edge-count" class="val">0</span>
-        </div>
-        <div id="empty-state" class="empty-state">
-          <p class="empty-desc">{{ t.empty_desc }}</p>
-          <ol class="empty-steps">
-            <li class="empty-step"><span class="step-dot" aria-hidden="true">1</span> {{ t.empty_step1 }}</li>
-            <li class="empty-step"><span class="step-dot" aria-hidden="true">2</span> {{ t.empty_step2 }}</li>
-            <li class="empty-step"><span class="step-dot" aria-hidden="true">3</span> {{ t.empty_step3 }}</li>
-          </ol>
+      <div id="timeline-container" class="view-panel" role="tabpanel" aria-labelledby="tab-timeline" tabindex="0" hidden>
+        <div id="timeline-steps">
+          <div class="panel-empty">
+            <div class="panel-empty-busy" aria-hidden="true"><span class="spinner"></span><span>{{ t.status_investigating }}</span></div>
+            <p>{{ t.timeline_empty }}</p>
+          </div>
         </div>
       </div>
     </main>
@@ -472,8 +666,10 @@
     const T = {{ t | tojson }};
     let network = null, nodes = new vis.DataSet([]), edges = new vis.DataSet([]);
     const AI_KEY_CONFIGURED = {{ ai_key_configured | tojson }};
-    const CONFIGURED_PROVIDER = {{ ai_provider | tojson }};
-    let currentInvId = null, lastInvId = null, ws = null, currentView = 'graph';
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const artifacts = ['html', 'pdf', 'canvas'];
+    let currentInvId = null, ws = null, currentView = 'graph';
+    let runBusy = false, runLanguage = '', eventsSeen = 0;
 
     document.addEventListener('DOMContentLoaded', () => {
       const tabs = [...document.querySelectorAll('.view-tab')];
@@ -481,98 +677,205 @@
         t.addEventListener('click', () => switchView(t.dataset.view));
         t.addEventListener('keydown', e => {
           const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-          if (!step) return;
+          const direction = document.dir === 'rtl' ? -1 : 1;
+          const index = { Home: 0, End: tabs.length - 1 }[e.key]
+            ?? (step ? (i + step * direction + tabs.length) % tabs.length : null);
+          if (index === null) return;
           e.preventDefault();
-          const direction = document.dir === 'rtl' ? -step : step;
-          const next = tabs[(i + direction + tabs.length) % tabs.length];
-          switchView(next.dataset.view); next.focus();
+          const next = tabs[index];
+          switchView(next.dataset.view);
+          next.focus();
         });
       });
       initGraphStage();
+      reducedMotion.addEventListener('change', () => {
+        if (network) {
+          network.setOptions(liveGraphMotion());
+          fitLiveGraph();
+        }
+      });
+      document.getElementById('graph-text').addEventListener('toggle', updateGraphText);
       restoreForm();
-      document.getElementById('vector-form').addEventListener('input', saveForm);
-      document.getElementById('vector-form').addEventListener('change', saveForm);
-      ['usernames-input','emails-input','phones-input','max-steps-input'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.addEventListener('input', updateFormSummary);
+      const form = document.getElementById('vector-form');
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        launchInvestigation();
       });
-      document.getElementById('vector-form').addEventListener('keydown', e => {
-        if (e.key === 'Enter' && e.target.matches('input:not([type="checkbox"])')) launchInvestigation();
+      form.addEventListener('input', () => {
+        clearFieldInvalid();
+        setFormError('');
+        saveForm();
+        updateVecCounts();
       });
-      document.getElementById('target-input').addEventListener('input', e => { e.target.removeAttribute('aria-invalid'); setFormError(''); });
-      document.getElementById('phones-input').addEventListener('input', e => { e.target.removeAttribute('aria-invalid'); setFormError(''); });
-      updateFormSummary();
+      document.getElementById('api-key-input').addEventListener('input', () => {
+        clearFieldInvalid();
+        setFormError('');
+        const st = document.getElementById('api-key-status');
+        st.textContent = '';
+        st.className = 'api-key-status';
+      });
+      for (const id of ['mode-select', 'ai-provider-select']) {
+        document.getElementById(id).addEventListener('change', () => {
+          clearFieldInvalid();
+          setFormError('');
+          const st = document.getElementById('api-key-status');
+          st.textContent = '';
+          st.className = 'api-key-status';
+          updateModeUI();
+          saveForm();
+        });
+      }
       updateModeUI();
       updateVecCounts();
       resumeInvestigation();
     });
 
+    const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+    function syncThemeButton() {
+      const isLight = document.documentElement.dataset.theme === 'light';
+      const btn = document.getElementById('theme-toggle');
+      const icon = document.getElementById('theme-icon');
+      if (btn) {
+        btn.setAttribute('aria-pressed', String(isLight));
+        btn.setAttribute('title', isLight ? T.theme_light : T.theme_dark);
+      }
+      if (icon) icon.className = isLight ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
+    }
+
+    function networkThemeOptions() {
+      return {
+        groups: {
+          target: { color: { background: cssVar('--accent-deep'), border: cssVar('--accent') }, font: { color: cssVar('--text'), size: 13, bold: true } },
+          identity: { color: { background: cssVar('--accent-muted'), border: cssVar('--accent') }, font: { color: cssVar('--text'), size: 12, bold: true } },
+          phone: { color: { background: cssVar('--green-deep'), border: cssVar('--green') }, font: { color: cssVar('--green-ink'), size: 12, bold: true } },
+          email: { color: { background: cssVar('--surface-2'), border: cssVar('--control-border') }, font: { color: cssVar('--text'), size: 11 } },
+          platform: { color: { background: cssVar('--surface-2'), border: cssVar('--control-border') }, font: { color: cssVar('--text-2'), size: 11 } },
+          social: { color: { background: cssVar('--surface-2'), border: cssVar('--control-border') }, font: { color: cssVar('--text-2'), size: 11 } },
+          colleague: { color: { background: cssVar('--surface-3'), border: cssVar('--graph-colleague-border') }, font: { color: cssVar('--text-2'), size: 11 } },
+          noise: { color: { background: cssVar('--graph-noise-bg'), border: cssVar('--graph-noise-border') }, font: { color: cssVar('--text-3'), size: 10 } },
+          risk: { color: { background: cssVar('--red-deep'), border: cssVar('--red') }, font: { color: cssVar('--red-ink'), size: 11, bold: true } }
+        },
+        edges: { font: { color: cssVar('--text-3'), size: 9, align: 'top', background: cssVar('--graph-edge-bg') }, color: { color: cssVar('--graph-edge'), highlight: cssVar('--accent') } }
+      };
+    }
+
+    function toggleTheme() {
+      const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem('osint-d2-theme', next); } catch (e) {}
+      syncThemeButton();
+      if (network) network.setOptions(networkThemeOptions());
+    }
+
+    document.addEventListener('DOMContentLoaded', syncThemeButton);
+
+    function liveGraphMotion() {
+      const reduce = reducedMotion.matches;
+      return {
+        physics: { enabled: !reduce, forceAtlas2Based: { gravitationalConstant: -90, centralGravity: 0.015, springLength: 140 } },
+        layout: { hierarchical: { enabled: reduce } },
+        edges: { smooth: reduce ? false : { type: 'continuous' } },
+      };
+    }
+
     function initNetwork() {
       const container = document.getElementById('graph-canvas');
+      const themed = networkThemeOptions();
       const options = {
-        groups: {
-          target: { color: { background: '#0d9488', border: '#2dd4bf' }, font: { color: '#fff', size: 13, bold: true }, shadow: { color: 'rgba(45,212,191,0.25)', size: 10 } },
-          identity: { color: { background: '#0f766e', border: '#2dd4bf' }, font: { color: '#fff', size: 12, bold: true } },
-          phone: { color: { background: '#166534', border: '#34d399' }, font: { color: '#dcfce7', size: 12, bold: true } },
-          email: { color: { background: '#1a1f28', border: '#2a3040' }, font: { color: '#e8ecf0', size: 11 } },
-          platform: { color: { background: '#1a1f28', border: '#2a3040' }, font: { color: '#8a95a5', size: 11 } },
-          social: { color: { background: '#1a1f28', border: '#2a3040' }, font: { color: '#8a95a5', size: 11 } },
-          colleague: { color: { background: '#222832', border: '#333b48' }, font: { color: '#8a95a5', size: 11 } },
-          noise: { color: { background: 'rgba(42,48,64,0.3)', border: 'rgba(42,48,64,0.5)' }, font: { color: '#5c6777', size: 10 } },
-          risk: { color: { background: '#7f1d1d', border: '#ef4444' }, font: { color: '#fecaca', size: 11, bold: true } }
-        },
+        groups: themed.groups,
         nodes: { shape: 'box', margin: 10, borderWidth: 1.5, shapeProperties: { borderRadius: 8 } },
-        edges: { font: { color: '#5c6777', size: 9, align: 'top', background: 'rgba(12,15,18,0.9)' }, arrows: { to: { scaleFactor: 0.7 } }, color: { color: 'rgba(45,212,191,0.2)', highlight: '#2dd4bf' }, smooth: { type: 'continuous' } },
-        physics: { forceAtlas2Based: { gravitationalConstant: -90, centralGravity: 0.015, springLength: 140 } },
+        edges: { ...themed.edges, arrows: { to: { scaleFactor: 0.7 } }, smooth: { type: 'continuous' } },
         interaction: { hover: true, zoomView: true, dragView: true }
       };
+      const motion = liveGraphMotion();
+      options.edges.smooth = motion.edges.smooth;
+      options.physics = motion.physics;
+      options.layout = motion.layout;
       network = new vis.Network(container, { nodes, edges }, options);
       network.on('stabilized', fitLiveGraph);
     }
 
     // vis-network measures zero while hidden, so it can only be framed when its tab is open.
     function fitLiveGraph() {
-      if (!network || currentView !== 'graph' || hasSvgGraph) return;
-      network.fit({ animation: { duration: 400, easingFunction: 'easeInOutQuad' } });
+      if (!network || currentView !== 'graph' || hasSvgGraph || !network.body.container.clientHeight || !nodes.length) return;
+      network.fit({ animation: reducedMotion.matches ? false : { duration: 400, easingFunction: 'easeInOutQuad' } });
+    }
+
+    const fields = id => document.getElementById(id).value.split(',').map(s => s.trim()).filter(Boolean);
+    const providerSelection = () => document.getElementById('ai-provider-select').selectedOptions[0];
+    function needsKey() {
+      const option = providerSelection();
+      return option && option.value !== 'ollama' && !option.dataset.keyConfigured
+        && !(AI_KEY_CONFIGURED && option.value === document.getElementById('ai-provider-select').dataset.configuredProvider);
+    }
+
+    function clearFieldInvalid() {
+      document.querySelectorAll('#control-panel [aria-invalid="true"]').forEach(el => el.removeAttribute('aria-invalid'));
+    }
+    function markFieldInvalid(fieldId, message) {
+      clearFieldInvalid();
+      setFormError(message);
+      const el = document.getElementById(fieldId);
+      if (!el) return;
+      el.setAttribute('aria-invalid', 'true');
+      el.scrollIntoView({ block: 'nearest' });
+      el.focus();
+    }
+    function setAppBusy(busy) {
+      const app = document.querySelector('.app');
+      if (app) app.classList.toggle('is-busy', busy);
+      const btn = document.getElementById('btn-start');
+      if (btn) {
+        btn.classList.toggle('is-loading', busy);
+        btn.setAttribute('aria-disabled', String(busy));
+        btn.setAttribute('aria-busy', String(busy));
+      }
+      document.querySelectorAll('#btn-demo, .empty-demo-btn').forEach(el => {
+        el.disabled = busy;
+      });
     }
 
     async function launchInvestigation() {
-      if (currentInvId || document.getElementById('btn-start').classList.contains('is-loading')) return;
-      const target = document.getElementById('target-input').value.trim();
-      const phonesRaw = document.getElementById('phones-input').value.trim();
-      const isPhoneMode = document.getElementById('mode-select').value === 'phone';
-      if (!target || (isPhoneMode && !phonesRaw)) {
-        setFormError(!target ? T.err_target_required : T.err_phone_required);
-        const invalid = document.getElementById(!target ? 'target-input' : 'phones-input');
-        invalid.setAttribute('aria-invalid', 'true'); invalid.focus();
+      if (currentInvId || runBusy) return;
+      const usernames = fields('usernames-input');
+      const emails = fields('emails-input');
+      const phones = fields('phones-input');
+      const anchors = fields('anchors-input');
+      const mode = document.getElementById('mode-select').value;
+      const target = (document.getElementById('target-input').value.trim()
+        || (mode === 'phone' ? phones[0] : usernames[0] || emails[0] || phones[0] || anchors[0]) || '').slice(0, 200);
+      if (mode === 'phone' && !phones.length) {
+        markFieldInvalid('phones-input', T.err_phone_required);
         return;
       }
+      if (!target || (mode === 'agent' && ![...usernames, ...emails, ...phones, ...anchors].length)) {
+        markFieldInvalid('usernames-input', T.err_identifier_required);
+        return;
+      }
+      if (mode === 'agent' && needsKey()) {
+        markFieldInvalid(providerSelection().hasAttribute('data-custom') ? 'ai-provider-select' : 'api-key-input', T.warn_no_api_key);
+        return;
+      }
+      clearFieldInvalid();
       setFormError('');
-      const usernames = document.getElementById('usernames-input').value.split(',').map(s=>s.trim()).filter(Boolean);
-      const emails = document.getElementById('emails-input').value.split(',').map(s=>s.trim()).filter(Boolean);
-      const phones = document.getElementById('phones-input').value.split(',').map(s=>s.trim()).filter(Boolean);
-      const anchors = document.getElementById('anchors-input').value.split(',').map(s=>s.trim()).filter(Boolean);
-      const mode = document.getElementById('mode-select').value;
-      const aiProvider = document.getElementById('ai-provider-select').value;
+      const option = providerSelection();
+      const aiProvider = mode === 'agent' && option && !option.hasAttribute('data-custom') ? option.value : null;
       const lang = document.getElementById('lang-select').value;
       const maxSteps = parseInt(document.getElementById('max-steps-input').value) || 6;
       const enableBreachCheck = document.getElementById('breach-check-input').checked;
 
       if (ws) { ws.onclose = null; ws.close(); ws = null; }
-      nodes.clear(); edges.clear(); updateCounters();
-      setProgress(0); document.getElementById('step-counter').innerText = '';
-      document.getElementById('terminal-logs').innerHTML = '';
-      hide('btn-download-pdf'); hide('btn-download-canvas');
-      resetReport(); showRunBar(target);
-      document.getElementById('timeline-steps').replaceChildren(panelEmpty(T.timeline_empty));
-      document.getElementById('graph-svg-holder').innerHTML = '';
+      runBusy = true;
+      runLanguage = lang;
+      eventsSeen = 0;
+      resetViews(target);
+      setAppBusy(true);
       setStatus('badge-active', T.status_investigating);
-      hide('empty-state'); hasSvgGraph = false;
-      setRunError('');
-      const btn = document.getElementById('btn-start'); if (btn) btn.classList.add('is-loading');
-      if (!network) initNetwork();
+      const focusInForm = document.getElementById('control-panel').contains(document.activeElement);
       setFormCollapsed(true);
       switchView('console');
+      if (focusInForm && matchMedia('(max-width: 1024px)').matches) document.getElementById('run-title').focus();
 
       try {
         const resp = await fetch('/api/investigate', {
@@ -583,24 +886,43 @@
         if (!resp.ok) throw new Error(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail));
         currentInvId = data.investigation_id;
         storeSession('osint-d2-run', currentInvId);
+        storeSession('osint-d2-run-target', target);
+        storeSession('osint-d2-run-language', lang);
         show('btn-cancel');
         connectWebSocket(currentInvId);
       } catch (err) {
         logToTerminal(`[ERROR] ${T.js_api_error}: ${err.message || err}`);
         finishInvestigation('failed');
+        setFormError(T.js_api_error + ': ' + (err.message || err));
+        setFormCollapsed(false);
       }
     }
 
-    function show(id) { const e = document.getElementById(id); if (e) e.style.display = ''; }
-    function hide(id) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
+    function show(id) { const e = document.getElementById(id); if (e) { e.hidden = false; e.style.display = ''; } }
+    function hide(id) { const e = document.getElementById(id); if (e) e.hidden = true; }
 
     function connectWebSocket(invId) {
       const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-      ws = new WebSocket(`${protocol}//${location.host}/ws/${invId}`);
-      ws.onmessage = (event) => {
+      const socket = new WebSocket(`${protocol}//${location.host}/ws/${invId}`);
+      ws = socket;
+      let replayRemaining = eventsSeen;
+      socket.onopen = () => {
+        if (socket !== ws) return;
+        hide('btn-reconnect');
+        setRunError('');
+        setStatus('badge-active', T.status_investigating);
+      };
+      socket.onmessage = (event) => {
+        if (socket !== ws) return;
         const msg = JSON.parse(event.data);
-        if (msg.type === 'error') { forgetInvestigation(); }
-        else if (msg.type === 'log') { logToTerminal(msg.data); }
+        if (msg.type === 'error') {
+          forgetInvestigation();
+          setFormError(T.err_session_missing);
+          return;
+        }
+        if (replayRemaining > 0) { replayRemaining--; return; }
+        eventsSeen++;
+        if (msg.type === 'log') { logToTerminal(msg.data); }
         else if (msg.type === 'graph_svg') {
           const holder = document.getElementById('graph-svg-holder');
           if (holder && msg.data.svg) {
@@ -614,6 +936,8 @@
             graphNeedsFit = true;
             showGraphSvg();
           }
+          finalGraph = msg.data;
+          updateGraphText();
           logToTerminal('[GRAPH] ' + msg.data.nodes + ' ' + T.js_graph_entities + ', ' + msg.data.edges + ' ' + T.js_graph_relations + ', ' + msg.data.vectors + ' ' + T.js_graph_vectors + '.');
         } else if (msg.type === 'timeline') { renderTimeline(msg.data); }
         else if (msg.type === 'node_add') {
@@ -621,18 +945,30 @@
         } else if (msg.type === 'edge_add') {
           edges.add(msg.data); updateCounters(); fitLiveGraph();
         } else if (msg.type === 'phone_data') {
-          logToTerminal(`[TELECOM] ${T.js_telecom_carrier}: ${msg.data.carrier} | ${T.js_telecom_country}: ${msg.data.country} | ${T.js_telecom_whatsapp}: ${msg.data.whatsapp ? T.js_telecom_yes : T.js_telecom_no}`);
+          const whatsapp = msg.data.whatsapp === true ? T.js_telecom_yes : msg.data.whatsapp === false ? T.js_telecom_no : T.js_telecom_unknown;
+          logToTerminal(`[TELECOM] ${msg.data.e164 || ''} | ${T.js_telecom_carrier}: ${msg.data.carrier || '—'} | ${T.js_telecom_country}: ${msg.data.country || '—'} | ${T.js_telecom_whatsapp}: ${whatsapp}`);
         } else if (msg.type === 'report_done') { showReport(msg.data); }
         else if (msg.type === 'progress') { setProgress(msg.data.step / msg.data.max_steps); document.getElementById('step-counter').innerText = `${T.console_step} ${msg.data.step} / ${msg.data.max_steps}`; }
-        else if (msg.type === 'artifact') { show('btn-download-' + msg.data); }
+        else if (msg.type === 'artifact' && artifacts.includes(msg.data)) {
+          const id = 'btn-download-' + msg.data;
+          document.getElementById(id).href = `/api/download/${encodeURIComponent(invId)}/${msg.data}`;
+          show(id);
+        }
         else if (msg.type === 'status') { finishInvestigation(msg.data); }
       };
-      ws.onclose = () => {
-        if (currentInvId) {
-          logToTerminal('[ERROR] ' + T.js_ws_lost);
-          finishInvestigation('failed');
+      socket.onclose = () => {
+        if (socket === ws && currentInvId) {
+          setStatus('badge-warn', T.status_disconnected);
+          setRunError(T.js_ws_lost);
+          show('btn-reconnect');
         }
       };
+    }
+
+    function reconnectInvestigation() {
+      if (!currentInvId) return;
+      hide('btn-reconnect');
+      connectWebSocket(currentInvId);
     }
 
     const STATUS_VIEW = {
@@ -645,18 +981,72 @@
     function finishInvestigation(status) {
       const view = STATUS_VIEW[status];
       if (!view) return;
+      const focus = document.activeElement;
       setStatus(view[0], view[1]());
       setProgress(status === 'completed' || status === 'partial' ? 1 : 0);
       document.getElementById('step-counter').textContent = '';
       hide('btn-cancel');
-      lastInvId = currentInvId; currentInvId = null;
-      const btn = document.getElementById('btn-start'); if (btn) btn.classList.remove('is-loading');
+      hide('btn-reconnect');
+      currentInvId = null;
+      runBusy = false;
+      if (ws) { ws.close(); ws = null; }
+      setAppBusy(false);
       if (status === 'failed') {
         setRunError(lastError || T.status_failed);
         document.getElementById('timeline-steps').replaceChildren(panelEmpty(T.timeline_no_steps));
         switchView('console');
       } else if (hasReport) switchView('report');
       else if (hasSvgGraph) switchView('graph');
+      if (focus && !focus.getClientRects().length) document.getElementById('tab-' + currentView).focus();
+    }
+
+    function resetViews(target) {
+      finalGraph = null;
+      updateGraphText();
+      nodes.clear(); edges.clear(); updateCounters();
+      setProgress(0); document.getElementById('step-counter').innerText = '';
+      document.getElementById('terminal-logs').innerHTML = '';
+      artifacts.forEach(type => {
+        const id = 'btn-download-' + type;
+        hide(id);
+        document.getElementById(id).removeAttribute('href');
+      });
+      resetReport(); showRunBar(target);
+      document.getElementById('timeline-steps').replaceChildren(panelEmpty(T.timeline_empty));
+      document.getElementById('graph-svg-holder').innerHTML = '';
+      hide('empty-state'); hasSvgGraph = false;
+      setRunError('');
+      if (!network) initNetwork();
+    }
+
+    function showDemo() {
+      if (runBusy || currentInvId) return;
+      const handle = '@orbit_demo';
+      resetViews(`${T.status_demo} · ${handle}`);
+      setStatus('badge-active', T.status_demo);
+      const entities = [
+        {id: 'sample', label: handle, group: 'target'},
+        {id: 'profile', label: 'atlas.invalid/orbit_demo', group: 'platform'}
+      ];
+      const link = {source: 'sample', target: 'profile', label: T.demo_match};
+      finalGraph = {entities, relationships: [link]};
+      nodes.add(entities);
+      edges.add({from: link.source, to: link.target, label: link.label});
+      updateCounters();
+      updateGraphText();
+      const steps = [
+        {kind: 'Identity', label: handle},
+        {kind: 'Platform', label: T.demo_match + ' · ' + entities[1].label},
+        {kind: 'Finding', label: T.demo_review}
+      ];
+      steps.forEach(step => logToTerminal(step.label));
+      renderTimeline({steps});
+      setProgress(1);
+      showReport({summary: T.demo_summary, highlights: steps.slice(1).map(step => step.label),
+                  language: document.documentElement.lang});
+      setFormCollapsed(true);
+      switchView('report');
+      document.getElementById('tab-report').focus();
     }
 
     let lastError = '';
@@ -691,8 +1081,14 @@
     async function saveApiKey(event) {
       event.preventDefault();
       const input = document.getElementById('api-key-input');
+      const saveBtn = document.getElementById('btn-save-key');
       const status = document.getElementById('api-key-status');
       status.textContent = '';
+      status.className = 'api-key-status';
+      clearFieldInvalid();
+      input.disabled = true;
+      saveBtn.disabled = true;
+      saveBtn.setAttribute('aria-busy', 'true');
       try {
         const res = await fetch('/api/ai-key', {
           method: 'POST',
@@ -703,9 +1099,16 @@
         const result = await res.json();
         input.value = '';
         if (result.active) { saveForm(); location.reload(); return; }
+        status.classList.add('is-warn');
         status.textContent = T.key_saved_overridden;
       } catch (e) {
+        status.classList.add('is-error');
         status.textContent = T.key_save_failed;
+        input.setAttribute('aria-invalid', 'true');
+      } finally {
+        input.disabled = false;
+        saveBtn.disabled = false;
+        saveBtn.removeAttribute('aria-busy');
       }
     }
 
@@ -732,22 +1135,27 @@
       const id = readSession('osint-d2-run');
       if (!id) return;
       currentInvId = id;
+      runBusy = true;
+      runLanguage = readSession('osint-d2-run-language') || '';
       setStatus('badge-active', T.status_investigating);
       hide('empty-state'); initNetwork();
-      showRunBar(document.getElementById('target-input').value.trim());
+      showRunBar(readSession('osint-d2-run-target') || document.getElementById('target-input').value.trim());
       document.getElementById('terminal-logs').replaceChildren();
-      document.getElementById('btn-start').classList.add('is-loading');
+      setAppBusy(true);
+      document.getElementById('timeline-steps').replaceChildren(panelEmpty(T.timeline_empty));
       show('btn-cancel'); setFormCollapsed(true);
       connectWebSocket(id);
     }
     function forgetInvestigation() {
       storeSession('osint-d2-run', null);
       currentInvId = null;
+      runBusy = false;
+      if (ws) { ws.close(); ws = null; }
+      setAppBusy(false);
       setStatus('badge-ok', T.status_ready);
       show('empty-state');
       document.getElementById('run-bar').hidden = true;
-      hide('btn-cancel'); setFormCollapsed(false);
-      document.getElementById('btn-start').classList.remove('is-loading');
+      hide('btn-cancel'); hide('btn-reconnect'); setFormCollapsed(false);
     }
 
     // Final graph: pan with drag or arrow keys, zoom with wheel, pinch, buttons, or +/-.
@@ -828,26 +1236,61 @@
 
     function setFormError(text) {
       const el = document.getElementById('form-error');
-      el.textContent = text; el.classList.toggle('is-visible', Boolean(text));
+      if (!text) {
+        el.classList.remove('is-visible');
+        el.replaceChildren();
+        return;
+      }
+      const icon = document.createElement('i');
+      icon.className = 'fa-solid fa-circle-exclamation';
+      icon.setAttribute('aria-hidden', 'true');
+      const msg = document.createElement('span');
+      msg.textContent = text;
+      el.replaceChildren(icon, msg);
+      el.classList.add('is-visible');
     }
 
-    function panelEmpty(text) { const p = document.createElement('p'); p.className = 'panel-empty'; p.textContent = text; return p; }
+    function panelEmpty(text) {
+      const wrap = document.createElement('div');
+      wrap.className = 'panel-empty';
+      const busy = document.createElement('div');
+      busy.className = 'panel-empty-busy';
+      busy.setAttribute('aria-hidden', 'true');
+      const sp = document.createElement('span');
+      sp.className = 'spinner';
+      const lbl = document.createElement('span');
+      lbl.textContent = T.status_investigating;
+      busy.append(sp, lbl);
+      const p = document.createElement('p');
+      p.textContent = text;
+      wrap.append(busy, p);
+      return wrap;
+    }
 
     function updateModeUI() {
       const isAgent = document.getElementById('mode-select').value === 'agent';
-      const provider = document.getElementById('ai-provider-select');
       ['ai-provider-select', 'max-steps-input', 'breach-check-input', 'sensitive-inferences-input'].forEach(id => { document.getElementById(id).disabled = !isAgent; });
+      document.getElementById('agent-options').hidden = !isAgent;
+      document.getElementById('phone-required-hint').hidden = isAgent;
+      document.getElementById('api-key-notice').hidden = !isAgent || !needsKey();
+      document.getElementById('api-key-form').hidden = Boolean(providerSelection()?.hasAttribute('data-custom'));
       updateFormSummary();
-      document.getElementById('api-key-notice').style.display = isAgent && provider.value !== 'ollama' && !(AI_KEY_CONFIGURED && provider.value === CONFIGURED_PROVIDER) ? 'flex' : 'none';
     }
 
-    const KIND_STYLE = { Platform:['#818cf8',T.kind_platform], Phone:['#4ade80',T.kind_phone], Email:['#fbbf24',T.kind_email], Identity:['#fb923c',T.kind_identity], Finding:['#38bdf8',T.kind_finding], Breach:['#ef4444',T.kind_breach] };
+    const KIND_STYLE = {
+      Platform: ['var(--accent)', T.kind_platform],
+      Phone: ['var(--accent)', T.kind_phone],
+      Email: ['var(--text-2)', T.kind_email],
+      Identity: ['var(--accent-hover)', T.kind_identity],
+      Finding: ['var(--text-2)', T.kind_finding],
+      Breach: ['var(--red)', T.kind_breach]
+    };
     function esc(s) { return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
     function extractFacts(text) {
       if (!text) return [];
       const out=[], push=v=>{if(v&&!out.map(x=>x.toLowerCase()).includes(v.toLowerCase()))out.push(v);};
       (text.match(/\+\d[\d\s\-()]{7,}\d/g)||[]).forEach(m=>{if(m.replace(/\D/g,'').length>=8)push('tel '+m.trim());});
-      (text.match(/[\w.+-]+@[\w-]+\.[\w.]+/g)||[]).forEach(push);
+      (text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)||[]).forEach(push);
       let m; if((m=/followers[=:\s]+(\d+)/i.exec(text)))push(m[1]+' '+T.fact_followers);
       if((m=/public_repos[=:\s]+(\d+)/i.exec(text)))push(m[1]+' '+T.fact_repos);
       return out.slice(0,5);
@@ -864,7 +1307,7 @@
         wrap.appendChild(c);
       }
       steps.forEach((s, i) => {
-        const style = KIND_STYLE[s.kind] || ['#8f9aab', s.kind], color = style[0], kind = style[1];
+        const style = KIND_STYLE[s.kind] || ['var(--text-3)', s.kind], color = style[0], kind = style[1];
         const label = (s.label || '').split('\n')[0], via = (s.label || '').match(/\[via ([a-z_]+)\]/);
         const facts = extractFacts(s.evidence || ''), corr = s.correlation != null ? Math.round(s.correlation * 100) + '%' : '';
         const el = document.createElement('div');
@@ -889,21 +1332,23 @@
         t.setAttribute('aria-selected', String(on));
         t.tabIndex = on ? 0 : -1;
       });
-      document.getElementById('tab-graph').setAttribute('aria-controls', hasSvgGraph ? 'graph-svg-container' : 'graph-container');
       document.getElementById('graph-counter').style.display = view === 'graph' && !hasSvgGraph && nodes.length ? '' : 'none';
-      document.querySelectorAll('.view-panel').forEach(p => p.style.display = 'none');
+      document.querySelectorAll('.view-panel').forEach(p => { p.hidden = true; });
       if (view === 'graph') {
+        show('graph-container');
         if (hasSvgGraph) {
-          document.getElementById('graph-svg-container').style.display = 'flex';
+          hide('graph-live');
+          show('graph-svg-container');
           // The graph can only be measured once it is visible.
           if (graphNeedsFit) { fitGraph(true); graphNeedsFit = false; }
         } else {
-          const el = document.getElementById('graph-container'); if(el) el.style.display='';
+          hide('graph-svg-container');
+          show('graph-live');
           if (network) { network.setSize('100%', '100%'); network.redraw(); network.fit(); }
         }
       } else {
         const map = { report:['report-panel'], timeline:['timeline-container'], console:['view-console'] };
-        (map[view]||[]).forEach(id => { const el=document.getElementById(id); if(el) el.style.display='flex'; });
+        (map[view] || []).forEach(show);
       }
       currentView=view;
     }
@@ -925,16 +1370,33 @@
         : `${T.label_phones}: ${fieldCount('phones-input')} · ${T.mode_telecom}`;
     }
     function toggleForm(){setFormCollapsed(!document.getElementById('control-panel').classList.contains('is-collapsed'));}
-    async function cancelInvestigation(){if(!currentInvId)return;logToTerminal('[CANCEL] '+T.js_cancel_stopping);try{await fetch(`/api/cancel/${currentInvId}`,{method:'POST'});}catch(e){logToTerminal('[ERROR] '+e.message);}}
+    async function cancelInvestigation() {
+      if (!currentInvId) return;
+      const id = currentInvId;
+      logToTerminal('[CANCEL] ' + T.js_cancel_stopping);
+      try {
+        const response = await fetch(`/api/cancel/${encodeURIComponent(id)}`, {method:'POST'});
+        if (response.status === 404) { forgetInvestigation(); setFormError(T.err_session_missing); return; }
+        if (!response.ok) throw new Error(T.status_failed);
+        const {status} = await response.json();
+        if (currentInvId === id && status === 'cancelled') finishInvestigation(status);
+      } catch (error) { setRunError(error.message); }
+    }
     // Results arrive one by one: the view changes only when the run ends, or if the user is already on it.
     function showGraphSvg(){ hasSvgGraph = true; if (currentView === 'graph') switchView('graph'); }
     function showRunBar(target){ document.getElementById('run-title').textContent = target; document.getElementById('run-bar').hidden = false; }
     function logToTerminal(text){const logs=document.getElementById('terminal-logs');const row=document.createElement('div');row.dir='auto';if(text.includes('[STEP'))row.className='log-step';else if(text.includes('[ERROR]')){row.className='log-error';lastError=text;}else if(text.includes('[WARN]')||text.includes('[AVISO]')||text.includes('[ВНИМАНИЕ]')||text.includes('[تنبيه]'))row.className='log-warn';row.innerText=text;logs.appendChild(row);logs.scrollTop=logs.scrollHeight;}
     function updateCounters(){const nc=document.getElementById('node-count'),ec=document.getElementById('edge-count');if(nc)nc.innerText=nodes.length;if(ec)ec.innerText=edges.length;}
     function showReport(rep){
+      const body = document.getElementById('report-body');
+      body.lang = rep.language || runLanguage || document.documentElement.lang;
+      body.dir = body.lang === 'ar' ? 'rtl' : 'ltr';
       const conf = document.getElementById('report-confidence');
-      conf.innerText = confidenceText(rep.confidence);
-      conf.className = 'report-conf conf-' + confidenceLevel(rep.confidence);
+      conf.hidden = rep.confidence == null;
+      if (!conf.hidden) {
+        conf.innerText = confidenceText(rep.confidence);
+        conf.className = 'report-conf conf-' + confidenceLevel(rep.confidence);
+      }
       const h = document.getElementById('report-highlights');
       h.replaceChildren(...(rep.highlights||[]).map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
       document.getElementById('report-summary').innerHTML = DOMPurify.sanitize(rep.summary_html || esc(rep.summary));
@@ -942,12 +1404,33 @@
       document.getElementById('report-body').hidden = false;
       hasReport = true;
     }
+
+    let finalGraph = null;
+    function updateGraphText() {
+      document.getElementById('graph-text').hidden = !finalGraph;
+      const rows = document.getElementById('graph-relationships');
+      rows.replaceChildren();
+      const relationships = finalGraph?.relationships || [];
+      const entities = finalGraph?.entities || [];
+      const labels = new Map(entities.map(item => [item.id, item.label]));
+      const list = document.getElementById('graph-entities');
+      if (list) list.replaceChildren(...entities.map(item => {
+        const li = document.createElement('li'); li.textContent = item.label; return li;
+      }));
+      for (const edge of relationships) {
+        const row = rows.insertRow();
+        for (const value of [labels.get(edge.source) || edge.source, edge.label, labels.get(edge.target) || edge.target]) {
+          const cell = row.insertCell(); cell.dir = 'auto'; cell.textContent = value;
+        }
+      }
+      document.getElementById('graph-relationship-table').hidden = !relationships.length;
+      document.getElementById('graph-no-relationships').hidden = !!relationships.length;
+    }
     function resetReport(){
       hasReport = false;
       document.getElementById('report-empty').hidden = false;
       document.getElementById('report-body').hidden = true;
     }
-    function downloadArtefact(type){const id=currentInvId||lastInvId;if(!id)return;window.open(`/api/download/${id}/${type}`,'_blank');}
   </script>
 </body>
 </html>
