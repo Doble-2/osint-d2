@@ -51,11 +51,6 @@ extra:
     - icon: fontawesome/brands/github
       link: https://github.com/Doble-2/osint-d2
 
-extra_css:
-  - stylesheets/brand.css
-  - stylesheets/material-arctic.css
-  - stylesheets/extra.css
-
 exclude_docs: |
   overrides/
 
