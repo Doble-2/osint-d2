@@ -104,7 +104,7 @@ def load_sherlock_data(*, refresh: bool = False, url: str = SHERLOCK_MANIFEST_UR
             "User-Agent": "osint-d2/0.1 (+https://local)",
             "Accept": "application/json",
         },
-        follow_redirects=True,
+        follow_redirects=False,
     )
     resp.raise_for_status()
 

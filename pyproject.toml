@@ -34,7 +34,7 @@ packages = [
 ]
 
 [tool.poetry.dependencies]
-python = "^3.11"
+python = "^3.11.5"
 click = ">=8.1,<8.2"  # Click 8.2 breaks Typer 0.12 --help (Parameter.make_metavar)
 typer = "^0.12.3"
 rich = "^13.7.1"

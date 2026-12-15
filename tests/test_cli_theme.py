@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import io
 import json
 import re
@@ -18,7 +19,14 @@ from cli.theme import make_theme, resolve_light_mode
 from cli.ui_components import build_analysis_panel, print_banner
 from core.domain.models import AnalysisReport, PersonEntity, SocialProfile
 
-runner = CliRunner(mix_stderr=False)
+
+def _make_cli_runner() -> CliRunner:
+    if "mix_stderr" in inspect.signature(CliRunner.__init__).parameters:
+        return CliRunner(mix_stderr=False)
+    return CliRunner()
+
+
+runner = _make_cli_runner()
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 

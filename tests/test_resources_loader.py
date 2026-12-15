@@ -57,8 +57,9 @@ class TestLoadSherlockDownload:
             cache.write_bytes(manifest)
         response = MagicMock(content=manifest)
         with patch("core.resources_loader._data_dir", return_value=tmp_path), \
-             patch("core.resources_loader.httpx.get", return_value=response):
+             patch("core.resources_loader.httpx.get", return_value=response) as mock_get:
             assert load_sherlock_data(refresh=refresh) == json.loads(manifest)
+        assert mock_get.call_args.kwargs["follow_redirects"] is False
         assert cache.read_bytes() == manifest
 
     @pytest.mark.parametrize("refresh", [False, True])
