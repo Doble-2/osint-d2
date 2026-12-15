@@ -1,12 +1,12 @@
 site_name: OSINT-D2
 site_url: https://osint-d2.angelcalderon.dev
 site_description: "Open-source intelligence toolkit — evidence correlation, trust anchors, autonomous AI agent, and verifiable investigation reports."
-site_author: Doble-2
+site_author: "Ángel Calderón (Doble-2)"
 repo_url: https://github.com/Doble-2/osint-d2
 repo_name: Doble-2/osint-d2
 edit_uri: edit/main/docs/
 
-copyright: "© 2024-2026 Doble-2 — MIT License"
+copyright: "© 2024-2026 Ángel Calderón (Doble-2) — MIT License"
 
 theme:
   name: material
@@ -50,6 +50,9 @@ extra:
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/Doble-2/osint-d2
+    - icon: material/web
+      link: https://angelcalderon.dev
+      name: Ángel Calderón — angelcalderon.dev
 
 exclude_docs: |
   overrides/

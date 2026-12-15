@@ -10,16 +10,121 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>OSINT-D2 — {{ tr("Discover the unseen", "Descubre lo que no es evidente") }}</title>
-  <meta name="description" content="{{ tr('Explore public evidence and preview OSINT-D2 reports before installing the open-source toolkit.', 'Explora evidencias públicas y consulta informes de OSINT-D2 antes de instalar esta herramienta de código abierto.') }}">
+  {% set page_title = tr("OSINT-D2 — Discover the unseen", "OSINT-D2 — Descubre lo que no es evidente") %}
+  {% set page_desc = tr("Explore public evidence and preview OSINT-D2 reports before installing the open-source toolkit by Ángel Calderón (Doble-2).", "Explora evidencias públicas y consulta informes de OSINT-D2 antes de instalar esta herramienta open source creada por Ángel Calderón (Doble-2).") %}
+  <title>{{ page_title }}</title>
+  <meta name="description" content="{{ page_desc }}">
+  <meta name="author" content="Ángel Calderón (Doble-2)">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <meta name="theme-color" content="#101820">
+  <link rel="author" href="https://angelcalderon.dev">
+  <link rel="alternate" type="text/plain" title="LLM Context (llms.txt)" href="{{ config.site_url.rstrip('/') }}/llms.txt">
+  <meta property="og:title" content="{{ page_title }}">
+  <meta property="og:description" content="{{ page_desc }}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ page.canonical_url }}">
+  <meta property="og:site_name" content="OSINT-D2">
+  <meta property="og:locale" content="{{ 'es_ES' if es else 'en_US' }}">
+  <meta property="og:locale:alternate" content="{{ 'en_US' if es else 'es_ES' }}">
   <meta property="og:image" content="{{ config.site_url.rstrip('/') }}/assets/social-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ page_title }}">
+  <meta name="twitter:description" content="{{ page_desc }}">
+  <meta name="twitter:image" content="{{ config.site_url.rstrip('/') }}/assets/social-preview.png">
   <link rel="alternate" hreflang="es" href="{{ config.site_url.rstrip('/') }}/es/">
   <link rel="alternate" hreflang="en" href="{{ config.site_url.rstrip('/') }}/">
   <link rel="canonical" href="{{ page.canonical_url }}">
   <link rel="icon" href="{{ root }}assets/favicon.png">
   <link rel="stylesheet" href="{{ root }}stylesheets/brand.css">
   <link rel="stylesheet" href="{{ root }}stylesheets/landing.css?v=6">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Person",
+        "@id": "https://angelcalderon.dev/#person",
+        "name": "Ángel Calderón",
+        "alternateName": ["Angel Calderon", "Doble-2"],
+        "url": "https://angelcalderon.dev",
+        "sameAs": [
+          "https://angelcalderon.dev",
+          "https://github.com/Doble-2"
+        ]
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://osint-d2.angelcalderon.dev/#software",
+        "name": "OSINT-D2",
+        "alternateName": "osint-d2",
+        "description": {{ page_desc | tojson }},
+        "url": "https://osint-d2.angelcalderon.dev/",
+        "downloadUrl": "https://github.com/Doble-2/osint-d2/releases/tag/v3.1.0",
+        "softwareVersion": "3.1.0",
+        "applicationCategory": "SecurityApplication",
+        "operatingSystem": "Linux, macOS, Windows, Docker",
+        "license": "https://opensource.org/licenses/MIT",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "author": { "@id": "https://angelcalderon.dev/#person" },
+        "creator": { "@id": "https://angelcalderon.dev/#person" },
+        "sameAs": [
+          "https://github.com/Doble-2/osint-d2",
+          "https://osint-d2.angelcalderon.dev/"
+        ],
+        "featureList": [
+          "24 native open-API username scanners plus optional SHA-256-pinned Sherlock manifest",
+          "Tiered Trust Anchor corroboration to isolate namesakes and false positives",
+          "9-tool autonomous ReAct AI investigation engine with pure-Python BM25 and stylometry",
+          "Local FastAPI and WebSocket dashboard in 5 languages (EN, ES, PT, AR RTL, RU)",
+          "Editorial PDF, HTML, and Obsidian Canvas investigation dossiers",
+          "Local LLM inference support via Ollama alongside Anthropic, DeepSeek, OpenAI, and Groq"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": {{ tr("Who created OSINT-D2?", "¿Quién creó OSINT-D2?") | tojson }},
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": {{ tr("OSINT-D2 was created and is maintained by software engineer Ángel Calderón (Doble-2, https://angelcalderon.dev).", "OSINT-D2 fue creado y mantenido por el ingeniero de software Ángel Calderón (Doble-2, https://angelcalderon.dev).") | tojson }}
+            }
+          },
+          {
+            "@type": "Question",
+            "name": {{ tr("How does OSINT-D2 avoid username false positives compared to Sherlock?", "¿Cómo evita OSINT-D2 falsos positivos frente a Sherlock?") | tojson }},
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": {{ tr("OSINT-D2 combines 24 structured platform scanners with Trust Anchors, scoring candidate profiles into explicit corroboration tiers (1.0 anchored, 0.85 cryptographic proof, 0.75 linked account, 0.5 email or multi-signal match, 0.0 unconfirmed) instead of treating every HTTP 200 match as the same person.", "OSINT-D2 combina 24 escáneres estructurados con cuentas ancla (Trust Anchors), clasificando candidatos por niveles explícitos de evidencia (1.0 anclada, 0.85 prueba criptográfica, 0.75 enlace verificado, 0.5 correo o múltiples señales, 0.0 sin confirmar) para aislar homónimos.") | tojson }}
+            }
+          },
+          {
+            "@type": "Question",
+            "name": {{ tr("Can OSINT-D2 run locally without sending evidence to cloud AI providers?", "¿Puede OSINT-D2 ejecutarse en local sin enviar evidencias a proveedores de IA en la nube?") | tojson }},
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": {{ tr("Yes. Setting OSINT_D2_AI_PROVIDER=ollama keeps LLM inference on your machine, and direct CLI scans without --ai or --deep-analyze do not contact any AI provider.", "Sí. Configurando OSINT_D2_AI_PROVIDER=ollama la inferencia se queda en tu equipo, y los escaneos directos sin --ai ni --deep-analyze no contactan a ningún proveedor de IA.") | tojson }}
+            }
+          },
+          {
+            "@type": "Question",
+            "name": {{ tr("What were the results of the 50-subject public agent benchmark?", "¿Qué resultados obtuvo el benchmark público de 50 perfiles?") | tojson }},
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": {{ tr("Across 50 public open-source maintainers with a single GitHub trust anchor and Claude Haiku 4.5, OSINT-D2 achieved 50/50 clean completions (100%, up from 76%), 175 corroborated links (43.8x baseline), and 27.9s median latency.", "En 50 referentes open source con una sola cuenta ancla en GitHub y Claude Haiku 4.5, OSINT-D2 logró 50/50 cierres limpios (100%, frente a 76% base), 175 perfiles corroborados (43.8x) y 27.9s de latencia mediana.") | tojson }}
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
   <noscript><style>.pager,.views,.bench-tabs,#copy,#paper span,#screen span{display:none!important}.case button{pointer-events:none}.bench-bars i{transform:scaleX(var(--pct,1))!important}</style></noscript>
   <script defer src="{{ root }}assets/field.js?v=6"></script>
   <script defer src="{{ root }}assets/landing.js?v=6"></script>
@@ -295,12 +400,14 @@
     <div>
       <h3>{{ tr('Project','Proyecto') }}</h3>
       <a href="{{ repo }}">GitHub {{ icon('external') }}</a>
+      <a href="https://angelcalderon.dev" rel="author">Ángel Calderón {{ icon('external') }}</a>
       <a href="{{ root }}guides/security/">{{ tr('Responsible use','Uso responsable') }}</a>
       <a href="{{ root }}legal/data-flows/">{{ tr('Data flows','Flujo de datos') }}</a>
     </div>
   </div>
   <div class="foot-end">
     <a href="{{ repo }}/blob/main/LICENSE">{{ tr('Open source · MIT License','Código abierto · Licencia MIT') }}</a>
+    <a href="https://angelcalderon.dev" rel="author">{{ tr('By Ángel Calderón (Doble-2)','Por Ángel Calderón (Doble-2)') }}</a>
     <a href="#top">{{ tr('Back to top','Volver arriba') }} {{ icon('up') }}</a>
   </div>
 </footer>

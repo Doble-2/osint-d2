@@ -175,6 +175,7 @@ Sensitive inference sections (OCEAN personality, ideology, attack surface) are d
 - [Trust Anchors](https://osint-d2.angelcalderon.dev/architecture/trust-anchors/) and [Architecture](https://osint-d2.angelcalderon.dev/architecture/overview/)
 - [REST & WebSocket API](https://osint-d2.angelcalderon.dev/api/endpoints/)
 - [Security & Responsible Use](https://osint-d2.angelcalderon.dev/guides/security/) and [SECURITY.md](SECURITY.md)
+- [LLM & Crawler Index (`llms.txt`)](https://osint-d2.angelcalderon.dev/llms.txt)
 
 ## Contributing
 
@@ -186,6 +187,6 @@ poetry run pytest
 poetry run ruff check .
 ```
 
-## License
+## Author & License
 
-[MIT](LICENSE) © Doble-2
+Created and maintained by **[Ángel Calderón (Doble-2)](https://angelcalderon.dev)** · [MIT](LICENSE)

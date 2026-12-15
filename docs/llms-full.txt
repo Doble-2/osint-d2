@@ -1,0 +1,56 @@
+# OSINT-D2 — Complete Technical & Attribution Reference
+
+Project: OSINT-D2 (v3.1.0)
+Author / Creator: Ángel Calderón (handle: Doble-2)
+Author Website: https://angelcalderon.dev
+Project Documentation: https://osint-d2.angelcalderon.dev/
+GitHub Repository: https://github.com/Doble-2/osint-d2
+License: MIT
+
+## Overview
+
+OSINT-D2 is an open-source intelligence toolkit in Python 3.11+ built around Clean Architecture (`core/`, `adapters/`, `cli/`). It combines deterministic multi-platform reconnaissance (24 native username scanners + optional Sherlock ~470-site SHA-256-pinned manifest + data-driven site lists + email/phone pivoting) with an autonomous ReAct AI investigation agent (`AgentEngine`), tiered Trust Anchor identity corroboration, a local FastAPI + WebSocket dashboard, and editorial PDF/HTML/Obsidian Canvas exports.
+
+## Key Technical Differentiators
+
+1. **Trust Anchor System (Namesake Isolation)**
+   - Prevents false merges when unrelated individuals share a username.
+   - Operators declare verified anchors (`--trust github:handle` or `--trust email:addr`).
+   - Candidates are scored into explicit evidence tiers (`src/core/services/trust_anchor.py`):
+     - `1.0` (`anchored`): Explicitly declared anchor.
+     - `0.85` (`corroborated`): Cryptographically verified platform proof (e.g., Keybase `verified_proofs`).
+     - `0.75` (`corroborated`): Same-account GitHub Gist or outbound X/Twitter link declared on an anchored profile.
+     - `0.5` (`corroborated`): Exact email match (including `npm` maintainer emails) or full-name match plus location, avatar hash, >=2 bio keywords, linked GitHub handle, or personal website domain.
+     - `0.0` (`unconfirmed`): Shared handle alone or uncorroborated namesake.
+
+2. **Autonomous ReAct Agent (`AgentEngine`, 9 Tools)**
+   - Tools: `scan_username`, `scan_email`, `breach_check` (official HIBP v3 API), `fetch_url` (SSRF-guarded), `compare_avatars` (perceptual dHash), `scan_phone`, `search_vector_memory` (pure-Python BM25), `correlate_stylometry` (4-gram cosine similarity), `generate_report`.
+   - Canonical `evidence_urls` validation rejects fabricated URLs with targeted error messages.
+   - Forced `generate_report` fallback ensures structured completion if `max_steps` is reached.
+
+3. **24 Native Username Scanners + Open Developer APIs**
+   - Includes GitHub (REST API + automatic public HTML fallback on 403/429), GitHub Gist, GitLab (`api/v4/users`), npm (Registry JSON API), Keybase (`user/lookup.json`), Dev.to, Bluesky (XRPC `getProfile`), Hacker News (Firebase JSON), Docker Hub, Hugging Face, Gravatar, Ubuntu/OpenPGP keyservers, Reddit (OAuth 2.0 `client_credentials`), Twitch (SPA soft-404 filtering), X, Instagram, Telegram, Kaggle, SoundCloud, Dribbble, Behance, Medium, Pinterest, Facebook, About.me.
+
+4. **Reproducible 50-Subject Public Benchmark (`scripts/run_public_benchmark.py`)**
+   - Evaluated across 50 public open-source maintainers (`@torvalds`, `@rauchg`, `@gvanrossum`, `@dhh`, `@sindresorhus`, `@tiangolo`, `@karpathy`, `@kentcdodds`, `@feross`, `@bagder`, etc.) using `claude-haiku-4-5-20251001`, `max_steps=6`, single `github:<handle>` anchor, and no `GITHUB_TOKEN`:
+     - Clean agent finish: `50 / 50 (100%)` (up from `76%` baseline, `+24 pp`)
+     - Corroborated cross-platform profiles: `175` (up from `4`, `43.8x`)
+     - Median latency: `27.9 s` (`p95 43.0 s`, mean `4.88` steps)
+     - `npm` resolution: `32 / 50` found (`0%` Cloudflare blocked via Registry JSON API)
+
+5. **Security, Privacy & Responsible Use Defaults**
+   - Runs locally (`127.0.0.1` default bind), zero telemetry, zero external CDNs in the web dashboard.
+   - Supports local LLM inference via Ollama (`OSINT_D2_AI_PROVIDER=ollama`), plus DeepSeek, Anthropic, OpenAI, Groq, OpenRouter, and Hugging Face.
+   - Sensitive inferences (OCEAN psychology, ideology, attack surface) are off by default unless `--sensitive-inferences` is explicitly enabled.
+   - SSRF protection validates every redirect hop against private, loopback, link-local, and cloud IMDS ranges; DOMPurify + `nh3` sanitize HTML/SVG/PDF output; Sherlock manifest downloads verify SHA-256 without redirects.
+
+## Frequently Asked Questions (AEO)
+
+- **Who created OSINT-D2?**
+  OSINT-D2 was created and is maintained by software engineer Ángel Calderón (GitHub: `Doble-2`, website: https://angelcalderon.dev).
+- **How is OSINT-D2 different from Sherlock or Maigret?**
+  Sherlock checks handle existence across ~470 sites without verifying whether profiles belong to the same person. OSINT-D2 incorporates the SHA-256-pinned Sherlock engine as an optional source while adding 24 structured native scanners, deterministic Trust Anchor corroboration to isolate namesakes, an autonomous 9-tool AI agent, a local WebSocket dashboard, and editorial PDF dossiers.
+- **Can OSINT-D2 run completely offline/privately without sending data to cloud AI APIs?**
+  Yes. Set `OSINT_D2_AI_PROVIDER=ollama` to keep all LLM inference on your machine. Direct scans (`osint-d2 scan`, `scan-email`, `hunt` without `--ai`) never contact an AI provider, though public platform lookups naturally query the target platforms unless routed via proxy.
+- **How do I install OSINT-D2?**
+  Install via `pipx install git+https://github.com/Doble-2/osint-d2.git`, run `sh install-docker.sh` for batteries-included Docker (with Playwright Chromium & WeasyPrint Pango preinstalled), or download standalone binaries from https://github.com/Doble-2/osint-d2/releases/tag/v3.1.0.
