@@ -7,12 +7,16 @@ Por qué un paquete:
 
 from adapters.osint_sources.aboutme import AboutMeScanner
 from adapters.osint_sources.behance import BehanceScanner
+from adapters.osint_sources.bluesky import BlueskyScanner
 from adapters.osint_sources.devto import DevToScanner
+from adapters.osint_sources.dockerhub import DockerHubScanner
 from adapters.osint_sources.dribbble import DribbbleScanner
 from adapters.osint_sources.facebook import FacebookScanner
 from adapters.osint_sources.gist_github import GitHubGistScanner
 from adapters.osint_sources.github import GitHubScanner
 from adapters.osint_sources.gitlab import GitLabScanner
+from adapters.osint_sources.hackernews import HackerNewsScanner
+from adapters.osint_sources.huggingface import HuggingFaceScanner
 from adapters.osint_sources.instagram import InstagramScanner
 from adapters.osint_sources.kaggle import KaggleScanner
 from adapters.osint_sources.keybase import KeybaseScanner
@@ -29,12 +33,16 @@ from adapters.osint_sources.x import XScanner
 __all__ = [
     "AboutMeScanner",
     "BehanceScanner",
+    "BlueskyScanner",
     "DevToScanner",
+    "DockerHubScanner",
     "DribbbleScanner",
     "FacebookScanner",
     "GitHubScanner",
     "GitHubGistScanner",
     "GitLabScanner",
+    "HackerNewsScanner",
+    "HuggingFaceScanner",
     "InstagramScanner",
     "KaggleScanner",
     "KeybaseScanner",

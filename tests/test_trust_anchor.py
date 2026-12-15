@@ -294,3 +294,30 @@ class TestFilterProfilesByTrust:
         assert result[0].exists is True
         assert "trust_verified" in result[0].metadata
         assert "trust_confidence" in result[0].metadata
+
+    def test_corroborates_gist_outbound_x_and_keybase_proof(self):
+        gh = self._make_profile(
+            network_name="github",
+            username="feross",
+            url="https://github.com/feross",
+            metadata={"name": "Feross Aboukhadijeh", "twitter_username": "feross", "blog": "https://feross.org"},
+        )
+        gist = self._make_profile(network_name="github_gist", username="feross", url="https://gist.github.com/feross")
+        x_prof = self._make_profile(network_name="x", username="feross", url="https://x.com/feross")
+        kb = self._make_profile(
+            network_name="keybase",
+            username="feross",
+            url="https://keybase.io/feross",
+            metadata={"verified_proofs": [["github", "feross"]]},
+        )
+        devto = self._make_profile(
+            network_name="devto",
+            username="feross",
+            url="https://dev.to/feross",
+            metadata={"name": "Feross Aboukhadijeh", "github_username": "feross"},
+        )
+        ref = build_reference_from_profiles([gh], [TrustAnchor.parse("github:feross")])
+        assert verify_profile(gist, ref).verified is True
+        assert verify_profile(x_prof, ref).verified is True
+        assert verify_profile(kb, ref).verified is True
+        assert verify_profile(devto, ref).verified is True

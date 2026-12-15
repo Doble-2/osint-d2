@@ -21,6 +21,7 @@ from core.domain.language import Language
 AI_PROVIDER_PRESETS: dict[str, dict[str, str]] = {
     # Nota: los modelos disponibles cambian según el proveedor/plan.
     "deepseek": {"base_url": "https://api.deepseek.com", "model": "deepseek-chat"},
+    "anthropic": {"base_url": "https://api.anthropic.com/v1", "model": "claude-haiku-4-5-20251001"},
     "openai": {"base_url": "https://api.openai.com/v1", "model": "gpt-4o-mini"},
     "groq": {"base_url": "https://api.groq.com/openai/v1", "model": "openai/gpt-oss-120b"},
     # Según la documentación de Groq, este modelo es solo para clientes Enterprise.

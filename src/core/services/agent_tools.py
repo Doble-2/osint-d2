@@ -42,9 +42,10 @@ AGENT_TOOLS: list[dict[str, Any]] = [
         "function": {
             "name": "scan_username",
             "description": (
-                "Scan a username across 18+ social networks (GitHub, GitLab, X, "
-                "Reddit, Telegram, etc.). Returns account lookup results with metadata, "
-                "bios, and avatar URLs. Account existence does not establish who owns it."
+                "Scan a username across 24 native platforms (GitHub, GitLab, Bluesky, "
+                "Hacker News, Docker Hub, Hugging Face, npm, Keybase, Dev.to, X, etc.). "
+                "Returns account lookup results with metadata, bios, and avatar URLs. "
+                "Account existence does not establish who owns it."
             ),
             "parameters": {
                 "type": "object",
@@ -321,10 +322,12 @@ def _compact_profiles(profiles: list[SocialProfile], *, max_profiles: int = 30) 
 
         # Extract useful metadata fields without dumping everything.
         for key in (
-            "name", "display_name", "og_title", "location", "company", "blog", "email",
-            "followers", "following", "public_repos",
-            "twitter_username", "created_at",
+            "api", "name", "display_name", "og_title", "location", "company", "blog", "website", "email",
+            "followers", "following", "public_repos", "posts_count",
+            "karma", "submitted_count", "models_count", "datasets_count", "spaces_count", "handle",
+            "twitter_username", "github_username", "created_at",
             "other_emails", "other_users", "other_websites",
+            "verified_proofs", "package_count", "packages",
             "description", "title", "source", "from_username", "from_email",
             "status_code", "scan_status", "derived_from", "blocked", "note", "parse_error", "breach_count",
             "trust_verified", "trust_reasons", "lookup_errors",

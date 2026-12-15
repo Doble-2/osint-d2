@@ -13,6 +13,7 @@ import json
 import logging
 from dataclasses import dataclass, field
 from typing import Any, Callable
+from urllib.parse import urlparse
 
 from openai import APIConnectionError, APIStatusError, APITimeoutError, AsyncOpenAI
 
@@ -84,23 +85,61 @@ def _parse_confidence(value: Any) -> float:
     return min(1.0, max(0.0, confidence))
 
 
-def _validated_report(arguments: Any, *, sensitive: bool, observed: set[str]) -> dict[str, Any] | None:
-    if tool_argument_error("generate_report", arguments):
-        return None
+def _canonical_url(url: str) -> str:
+    """Normalize trailing slashes and host casing for citation matching."""
+    text = url.strip()
+    parsed = urlparse(text)
+    if not parsed.scheme or not parsed.netloc:
+        return text.rstrip("/")
+    scheme = parsed.scheme.casefold()
+    host = (parsed.hostname or "").casefold()
+    port = f":{parsed.port}" if parsed.port and not ((scheme == "http" and parsed.port == 80) or (scheme == "https" and parsed.port == 443)) else ""
+    path = parsed.path.rstrip("/")
+    query = f"?{parsed.query}" if parsed.query else ""
+    return f"{scheme}://{host}{port}{path}{query}"
+
+
+def _validate_report_with_reason(
+    arguments: Any,
+    *,
+    sensitive: bool,
+    observed: set[str],
+) -> tuple[dict[str, Any] | None, str | None]:
+    schema_err = tool_argument_error("generate_report", arguments)
+    if schema_err:
+        return None, f"Invalid report arguments: {schema_err}"
     summary = arguments["summary"][:_MAX_SUMMARY_CHARS].strip()
     if not sensitive:
         summary = restricted_summary(summary)
     if not summary:
-        return None
+        return None, "Report summary is empty after applying report scope restrictions."
     citations = list(dict.fromkeys(arguments.get("evidence_urls", [])))
-    if any(url not in observed for url in citations):
-        return None
+    observed_canon = {_canonical_url(u): u for u in observed}
+    normalized_citations: list[str] = []
+    unobserved: list[str] = []
+    for url in citations:
+        if url in observed:
+            normalized_citations.append(url)
+        elif (canon := _canonical_url(url)) in observed_canon:
+            normalized_citations.append(observed_canon[canon])
+        else:
+            unobserved.append(url)
+    if unobserved:
+        return None, (
+            f"Unobserved evidence_urls rejected: {unobserved[:5]}. "
+            "Include ONLY exact URLs returned by tool outputs (or omit unobserved URLs) and call generate_report again."
+        )
     return {
         "summary": summary,
         "highlights": [item[:500] for item in arguments["highlights"][:10]] if sensitive else [],
         "confidence": arguments["confidence"],
-        "evidence_urls": citations[:30],
-    }
+        "evidence_urls": list(dict.fromkeys(normalized_citations))[:30],
+    }, None
+
+
+def _validated_report(arguments: Any, *, sensitive: bool, observed: set[str]) -> dict[str, Any] | None:
+    report, _ = _validate_report_with_reason(arguments, sensitive=sensitive, observed=observed)
+    return report
 
 
 def _provider_error(exc: Exception) -> str:
@@ -285,10 +324,15 @@ class AgentEngine:
 
                     # Check if agent is done.
                     if tool_call.function.name == "generate_report":
-                        report_data = _validated_report(parsed_args, sensitive=sensitive_inferences, observed=self._evidence_urls)
+                        report_data, report_err = _validate_report_with_reason(
+                            parsed_args, sensitive=sensitive_inferences, observed=self._evidence_urls,
+                        )
                         tc_step.tool_args = report_data or {}
-                        tc_step.tool_result = ('{"status": "report_generated"}' if report_data is not None
-                                               else '{"error": "Invalid report; return a populated report in the requested format."}')
+                        tc_step.tool_result = (
+                            '{"status": "report_generated"}'
+                            if report_data is not None
+                            else json.dumps({"error": report_err or "Invalid report; return a populated report in the requested format."})
+                        )
                         steps.append(tc_step)
                         if self._on_step:
                             self._on_step(tc_step)

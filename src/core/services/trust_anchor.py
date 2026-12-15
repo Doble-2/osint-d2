@@ -11,10 +11,35 @@ import logging
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from urllib.parse import urlparse
 
 from core.domain.models import SocialProfile
 
 logger = logging.getLogger(__name__)
+
+_GENERIC_SITE_HOSTS = frozenset({
+    "github.com", "gitlab.com", "bitbucket.org", "twitter.com", "x.com",
+    "linkedin.com", "facebook.com", "instagram.com", "youtube.com",
+    "youtu.be", "medium.com", "dev.to", "t.me", "telegram.me",
+    "twitch.tv", "reddit.com", "pinterest.com", "soundcloud.com",
+    "dribbble.com", "behance.net", "kaggle.com", "keybase.io",
+    "npmjs.com", "about.me", "linktr.ee", "vercel.com",
+})
+
+
+def _normalize_website_host(raw: str) -> str:
+    text = raw.strip()
+    if not text:
+        return ""
+    if "://" not in text:
+        text = "https://" + text
+    parsed = urlparse(text)
+    host = (parsed.hostname or "").casefold()
+    if host.startswith("www."):
+        host = host[4:]
+    if not host or "." not in host or host in _GENERIC_SITE_HOSTS:
+        return ""
+    return host
 
 
 # ---------------------------------------------------------------------------
@@ -61,13 +86,16 @@ class ReferenceIdentity:
     avatar_hashes: set[str] = field(default_factory=set)
     emails: set[str] = field(default_factory=set)
     locations: set[str] = field(default_factory=set)
+    websites: set[str] = field(default_factory=set)
     trusted_networks: dict[str, str] = field(default_factory=dict)
     trusted_accounts: set[tuple[str, str]] = field(default_factory=set)
+    linked_accounts: set[tuple[str, str]] = field(default_factory=set)
 
     def is_empty(self) -> bool:
         return not any((
             self.names, self.bio_keywords, self.avatar_hashes, self.emails,
-            self.locations, self.trusted_networks, self.trusted_accounts,
+            self.locations, self.websites, self.trusted_networks,
+            self.trusted_accounts, self.linked_accounts,
         ))
 
 
@@ -135,9 +163,27 @@ def build_reference_from_profiles(
         email = profile.metadata.get("email")
         if isinstance(email, str) and "@" in email:
             ref.emails.add(email.strip().casefold())
+        for extra_email in profile.metadata.get("other_emails") or []:
+            if isinstance(extra_email, str) and "@" in extra_email:
+                ref.emails.add(extra_email.strip().casefold())
         location = profile.metadata.get("location")
         if isinstance(location, str) and (normalized := _normalize(location)):
             ref.locations.add(normalized)
+        # Same-platform GitHub Gist shares the exact same account namespace as GitHub.
+        if key[0] == "github":
+            ref.linked_accounts.add(("github_gist", key[1]))
+        # Outbound X/Twitter handles explicitly declared on an anchored profile.
+        tw = profile.metadata.get("twitter_username")
+        if isinstance(tw, str) and tw.strip():
+            tw_cf = tw.strip().lstrip("@").casefold()
+            ref.linked_accounts.add(("x", tw_cf))
+            ref.linked_accounts.add(("github_user", tw_cf))
+        for raw_site in (
+            [profile.metadata.get("blog"), profile.metadata.get("website")]
+            + list(profile.metadata.get("other_websites") or [])
+        ):
+            if isinstance(raw_site, str) and (host := _normalize_website_host(raw_site)):
+                ref.websites.add(host)
     return ref
 
 
@@ -164,6 +210,21 @@ def verify_profile(
     ):
         return VerificationResult(True, 1.0, ["Trust anchor"])
 
+    if (network, username) in reference.linked_accounts:
+        reason = (
+            "Same GitHub account (Gist)"
+            if network == "github_gist"
+            else "Linked from anchored profile"
+        )
+        return VerificationResult(True, 0.75, [reason])
+
+    # Cryptographic / platform-verified proofs pointing directly to an anchored account (e.g. Keybase).
+    for proof in profile.metadata.get("verified_proofs") or []:
+        if isinstance(proof, (list, tuple)) and len(proof) == 2:
+            p_net, p_user = str(proof[0]).casefold(), str(proof[1]).casefold()
+            if (p_net, p_user) in reference.trusted_accounts or (p_net, p_user) in reference.linked_accounts:
+                return VerificationResult(True, 0.85, [f"Verified {p_net} proof to anchor"])
+
     # These sources report on an email address. Other networks need an explicit
     # public email field: a username that happens to look like an email is not it.
     email = profile.metadata.get("email")
@@ -184,6 +245,16 @@ def verify_profile(
         reasons.append("Location match")
     if profile.bio and len(_extract_keywords(profile.bio) & reference.bio_keywords) >= 2:
         reasons.append("Shared bio terms")
+    gh_user = profile.metadata.get("github_username")
+    if isinstance(gh_user, str) and ("github", gh_user.strip().casefold()) in reference.trusted_accounts:
+        reasons.append("Links to anchored GitHub")
+    for raw_site in (
+        [profile.metadata.get("website"), profile.metadata.get("blog")]
+        + list(profile.metadata.get("other_websites") or [])
+    ):
+        if isinstance(raw_site, str) and _normalize_website_host(raw_site) in reference.websites:
+            reasons.append("Shared personal website")
+            break
 
     corroborated = len(reasons) > 1
     return VerificationResult(corroborated, 0.5 if corroborated else 0.0, reasons)
